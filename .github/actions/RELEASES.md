@@ -296,6 +296,11 @@ Add the same tag input as above to preview a release. The dry run builds and val
 then invokes npm offline with an empty cache so it also works for published versions. It cannot verify
 OIDC permissions, version availability or provenance. Without `dry_run=true` the workflow publishes.
 
+The independent Viz UI release uses `release-please-config.viz-ui.json` and
+`.release-please-manifest.viz-ui.json`. The bootstrap version is 0.0.0. The first feature release
+targets 0.1.0. Verify the trusted publisher before merging that release PR. To retry a release,
+use `-f package=@grafana/viz-ui -f tag=grafana-viz-ui/v0.1.0` with the actual release tag.
+
 To onboard a package, configure its trusted publisher as below. Add the package to the
 allowlist in `.github/scripts/npm-release.sh`. Define the release tag prefix,
 workspace, package directory and required files. Adapt the build and version lookup for generated

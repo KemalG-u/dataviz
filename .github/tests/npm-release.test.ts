@@ -97,3 +97,14 @@ test('publication checks the packed identity, repository and build outputs', (t)
 		assert.notEqual(pack(override).status, 0);
 	}
 });
+
+test('Viz UI requires its own release tag even when Table has the same version', (t) => {
+	const { cwd, commit, checkout } = setup(t);
+	const name = '@grafana/viz-ui';
+	writeJson(join(cwd, 'plugins/packages', name, 'package.json'), { name, version: '0.1.0' });
+	commit('0.1.0');
+	git(cwd, 'tag', 'grafana-table/v0.1.0');
+	git(cwd, 'tag', 'grafana-viz-ui/v0.1.0');
+	assert.notEqual(checkout('grafana-table/v0.1.0', name).status, 0);
+	assert.equal(checkout('grafana-viz-ui/v0.1.0', name).status, 0);
+});

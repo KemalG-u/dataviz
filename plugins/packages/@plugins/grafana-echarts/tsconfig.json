@@ -1,6 +1,7 @@
 {
   "extends": "./.config/tsconfig.json",
   "compilerOptions": {
+    "allowImportingTsExtensions": true,
     // `paths` replaces the `paths` of `.config/tsconfig.json`, so `*` is here again.
     // The `.d.ts` files of `@grafana/ui` and `@grafana/data` import `react` but do not declare `@types/react`.
     // Without these entries, tsc gives them the hoisted `@types/react` of another workspace package (React 18),
@@ -8,6 +9,8 @@
     // Only tsc reads `paths`. Webpack and Jest do not.
     "paths": {
       "*": ["./src/*"],
+      "@grafana/viz-ui/echarts": ["./node_modules/@grafana/viz-ui/src/echarts/index.ts"],
+      "@grafana/viz-ui/internal/*": ["./node_modules/@grafana/viz-ui/src/echarts/*"],
       "@grafana/data/unstable": ["./node_modules/@grafana/data/dist/esm/unstable.d.mts"],
       // The source of `@grafana/table` imports this entry.
       "@grafana/ui/unstable": ["./node_modules/@grafana/ui/dist/esm/unstable.d.mts"],

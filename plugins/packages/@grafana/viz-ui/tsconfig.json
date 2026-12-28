@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "extends": "../../../.shared/tsconfig.json",
+  "include": ["src", "package.json"],
+  "compilerOptions": {
+    "noUncheckedIndexedAccess": false,
+    "noPropertyAccessFromIndexSignature": false,
+    "resolvePackageJsonExports": false,
+    "rewriteRelativeImportExtensions": true,
+    "outDir": "./.cache/tsbuild"
+  }
+}

@@ -10,6 +10,12 @@ case "$PACKAGE" in
     directory=packages/@grafana/table
     required=(dist/index.js dist/index.d.ts)
     ;;
+  @grafana/viz-ui)
+    component=grafana-viz-ui
+    workspace=$PACKAGE
+    directory=packages/@grafana/viz-ui
+    required=(dist/echarts/index.js dist/echarts/index.d.ts)
+    ;;
   *) echo "::error::Unsupported npm package"; exit 1 ;;
 esac
 

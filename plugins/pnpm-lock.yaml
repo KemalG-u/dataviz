@@ -279,6 +279,27 @@ importers:
         specifier: 5.9.3
         version: 5.9.3
 
+  packages/@grafana/viz-ui:
+    devDependencies:
+      '@swc/core':
+        specifier: 1.16.32
+        version: 1.16.32(@swc/helpers@0.5.24)
+      '@swc/jest':
+        specifier: 0.2.39
+        version: 0.2.39(@swc/core@1.16.32(@swc/helpers@0.5.24))
+      '@types/jest':
+        specifier: 30.0.0
+        version: 30.0.0
+      echarts:
+        specifier: 6.1.0
+        version: 6.1.0
+      jest:
+        specifier: 30.5.2
+        version: 30.5.2(@types/node@24.19.4)(babel-plugin-macros@3.1.0)(supports-color@8.1.1)(ts-node@10.9.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(@types/node@24.19.4)(typescript@5.9.3))
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+
   packages/@plugins/grafana-clock-panel:
     dependencies:
       '@emotion/css':
@@ -547,6 +568,9 @@ importers:
       '@grafana/viz-contract':
         specifier: 1.38.0
         version: 1.38.0
+      '@grafana/viz-ui':
+        specifier: workspace:*
+        version: link:../../@grafana/viz-ui
       '@playwright/test':
         specifier: 1.65.2
         version: 1.65.2

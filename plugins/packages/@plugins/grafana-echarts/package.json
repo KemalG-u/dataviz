@@ -52,6 +52,7 @@
     "@grafana/schema-core": "npm:@grafana/schema@12.3.0",
     "@grafana/sign-plugin": "3.3.3",
     "@grafana/table": "workspace:*",
+    "@grafana/viz-ui": "workspace:*",
     "@grafana/tsconfig": "2.0.1",
     "@grafana/viz-contract": "1.38.0",
     "@playwright/test": "1.65.2",
