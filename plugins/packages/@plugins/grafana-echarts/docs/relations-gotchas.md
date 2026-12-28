@@ -8,7 +8,7 @@ Other traps are written where they apply. Read these first:
 | Area                                                  | Where                                             |
 | ----------------------------------------------------- | ------------------------------------------------- |
 | Canvas snapshots, Advanced options, `source`/`target` | [AGENTS.md](../AGENTS.md), "Silent failures"      |
-| `series.labelLayout` needs the `LabelLayout` feature  | `../../@grafana/viz-ui/src/echarts/index.ts`      |
+| `series.labelLayout` needs the `LabelLayout` feature  | `../../@grafana/viz-ui/src/echarts/defaults.ts`   |
 | Graph edge labels: pan, zoom, and overlap             | `../../@grafana/viz-ui/src/echarts/edgeLabels.ts` |
 | Graph link color keywords                             | `src/lib/echarts/relations/options/linkColor.ts`  |
 | Axis-aligned graph edges that move off their nodes    | `src/lib/echarts/relations/options/layout.ts`     |

@@ -9,6 +9,7 @@
     // Only tsc reads `paths`. Webpack and Jest do not.
     "paths": {
       "*": ["./src/*"],
+      "@grafana/viz-ui/echarts/defaults": ["./node_modules/@grafana/viz-ui/src/echarts/defaults.ts"],
       "@grafana/viz-ui/echarts": ["./node_modules/@grafana/viz-ui/src/echarts/index.ts"],
       "@grafana/data/unstable": ["./node_modules/@grafana/data/dist/esm/unstable.d.mts"],
       // The source of `@grafana/table` imports this entry.

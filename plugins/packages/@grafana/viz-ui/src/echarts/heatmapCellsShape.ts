@@ -1,4 +1,5 @@
 import type * as core from 'echarts/core';
+import type { EChartsExtension } from './initialize.ts';
 export interface HeatmapCellRects {
 	/** `x, y, width, height` of each cell. A cell that is out of the grid has no width. */
 	rects: Float32Array;
@@ -31,7 +32,7 @@ function cellsOf(shape: unknown): HeatmapCellRects | undefined {
  * (`getLargeBinnedHeatmapSeries`). One path for many rects draws with one fill.
  * https://echarts.apache.org/en/api.html#echarts.graphic.registerShape
  */
-export function registerHeatmapCellsShape(graphic: typeof core.graphic): void {
+function install(graphic: typeof core.graphic): void {
 	const CellsPath = graphic.extendShape({
 		type: HEATMAP_CELLS_SHAPE,
 		shape: { cells: null },
@@ -77,3 +78,9 @@ export function registerHeatmapCellsShape(graphic: typeof core.graphic): void {
 
 	graphic.registerShape(HEATMAP_CELLS_SHAPE, HeatmapCells);
 }
+
+export const registerHeatmapCellsShape: EChartsExtension = {
+	id: '@grafana/heatmap-cells',
+	revision: 1,
+	afterUse: ({ graphic }) => install(graphic),
+};

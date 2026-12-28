@@ -1,8 +1,9 @@
 import { graphic, helper, registerUpdateLifecycle, use } from 'echarts/core';
 
 import { initializeECharts } from '@grafana/viz-ui/echarts';
+import { defaultExtensions, defaultModules } from '@grafana/viz-ui/echarts/defaults';
 
-initializeECharts({ graphic, helper, registerUpdateLifecycle, use });
+initializeECharts({ graphic, helper, registerUpdateLifecycle, use }, defaultModules, defaultExtensions);
 
 // `init` creates a chart instance bound to a DOM node. This module is imported
 // statically by Panel.tsx, which is itself React.lazy-loaded (see

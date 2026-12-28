@@ -1,5 +1,6 @@
 import type * as core from 'echarts/core';
 import { hideLabel, isLabelHost, type LabelBox, type LabelHost, labelBox, overlaps, readGraph } from './geometry.ts';
+import type { EChartsExtension } from './initialize.ts';
 import { markKey, type RevealIndex, setRevealIndex } from './reveal.ts';
 
 /**
@@ -38,9 +39,7 @@ import { markKey, type RevealIndex, setRevealIndex } from './reveal.ts';
  * Graph reuses label hosts, but the same setting is safe there.
  * https://echarts.apache.org/en/option.html#animationDuration
  */
-export function registerEdgeLabelFadeIn({
-	registerUpdateLifecycle,
-}: Pick<typeof core, 'registerUpdateLifecycle'>): void {
+function registerEdgeLabelFadeIn({ registerUpdateLifecycle }: Pick<typeof core, 'registerUpdateLifecycle'>): void {
 	registerUpdateLifecycle('series:layoutlabels', (ecModel) => {
 		ecModel.eachSeries((seriesModel) => {
 			// Graph and sankey expose the same graph model.
@@ -62,9 +61,7 @@ export function registerEdgeLabelFadeIn({
  * Restore local edge-label transforms, remove overlaps, and index hidden labels for focus.
  * https://echarts.apache.org/en/option.html#series-graph.labelLayout
  */
-export function registerEdgeLabelLayout({
-	registerUpdateLifecycle,
-}: Pick<typeof core, 'registerUpdateLifecycle'>): void {
+function registerEdgeLabelLayout({ registerUpdateLifecycle }: Pick<typeof core, 'registerUpdateLifecycle'>): void {
 	registerUpdateLifecycle('series:layoutlabels', (ecModel, api) => {
 		const revealed: RevealIndex = new Map();
 		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: Keep the existing panel algorithm intact during extraction.
@@ -137,3 +134,10 @@ export function registerEdgeLabelLayout({
 		setRevealIndex(api.getZr(), revealed);
 	});
 }
+
+export const registerEdgeLabels: EChartsExtension = {
+	id: '@grafana/edge-labels',
+	revision: 1,
+	beforeUse: registerEdgeLabelFadeIn,
+	afterUse: registerEdgeLabelLayout,
+};
