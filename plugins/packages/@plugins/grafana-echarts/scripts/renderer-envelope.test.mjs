@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { resolvePanel } from './renderer-package/panel.mjs';
+import { carrySettings } from './renderer-playground/carry.mjs';
 import { createColorResolver } from './renderer-package/colors.mjs';
 import { withEnvelope } from './renderer-package/envelope.mjs';
 
@@ -909,4 +911,23 @@ test('lower shared paint independently from geometry and preserve sparse field o
   ]) {
     assert.throws(() => resolve(spec), TypeError);
   }
+});
+
+test('playground keeps shared settings and filters nested styles for the selected chart', () => {
+  const line = {
+    vizType: 'line',
+    unit: 'ms',
+    stroke: { width: 2, style: 'dotted' },
+    options: { line: { interpolation: 'smooth' } },
+    overrides: [{ field: 'Search', decimals: 2, stroke: { width: 3 } }],
+  };
+  const bar = carrySettings(line, { vizType: 'bar' }, resolvePanel);
+  assert.deepEqual(bar, { vizType: 'bar', unit: 'ms', stroke: line.stroke, overrides: line.overrides });
+  assert.deepEqual(carrySettings(bar, { vizType: 'histogram' }, resolvePanel).stroke, { width: 2 });
+  assert.deepEqual(carrySettings(bar, { vizType: 'stat' }, resolvePanel), {
+    vizType: 'stat',
+    unit: 'ms',
+    overrides: [{ field: 'Search', decimals: 2 }],
+  });
+  assert.deepEqual(carrySettings({ ...bar, unit: 's' }, line, resolvePanel), { ...line, unit: 's' });
 });

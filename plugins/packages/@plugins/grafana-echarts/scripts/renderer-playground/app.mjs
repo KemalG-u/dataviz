@@ -9,6 +9,8 @@ import { oneDark } from '@codemirror/theme-one-dark';
 import { format, getLocation, findNodeAtLocation, parseTree } from 'jsonc-parser';
 import { render, version } from '@grafana/viz-renderer/standalone';
 
+import { resolvePanel } from '../../dist-renderer-npm/panel.mjs';
+import { carrySettings } from './carry.mjs';
 import { cases, live, resource, snapshot } from './examples.mjs';
 
 const $ = (id) => document.getElementById(id);
@@ -305,6 +307,24 @@ function inspect() {
   }
   $('table').replaceChildren(table);
 }
+function nextDocument() {
+  const saved = drafts.get(idx) ?? pretty(resource(idx));
+  try {
+    const destination = JSON.parse(saved);
+    const source = JSON.parse(editor.state.doc.toString());
+    resolvePanel(destination.spec);
+    resolvePanel(source.spec);
+    destination.spec = carrySettings(source.spec, destination.spec, resolvePanel);
+    return pretty(destination);
+  } catch (error) {
+    // Keep unfinished drafts intact until the author fixes them.
+    if (error instanceof SyntaxError || error instanceof TypeError) {
+      return saved;
+    }
+    throw error;
+  }
+}
+
 async function load(change = false) {
   const id = ++generation;
   loading = true;
@@ -318,7 +338,7 @@ async function load(change = false) {
     $('info').textContent = '';
     $('table').replaceChildren();
     $('summary').textContent = '';
-    replace(drafts.get(idx) ?? pretty(resource(idx)));
+    replace(nextDocument());
   }
   message('Loading…');
   try {
