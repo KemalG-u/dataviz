@@ -79,7 +79,11 @@ export function initializeECharts(
     registry.phase = 'initializing';
     try {
       for (const extension of pending) {
-        extension.beforeUse?.(runtime);
+        if (extension.beforeUse) {
+          // Keep the revision blocked if an earlier afterUse hook interrupts this batch.
+          registry.extensions.set(extension.id, { revision: extension.revision, status: 'failed' });
+          extension.beforeUse(runtime);
+        }
       }
       // ECharts deduplicates native installers and accepts additional modules.
       if (nativeModules) {
