@@ -23,6 +23,8 @@ interface Props {
   refresh?: RefreshOptions;
   /** The preset picker, before the time controls. Only for a chart that has presets (#751). */
   presets?: PresetOptions;
+  /** The height from the bar to the end of `el`, for the list of the preset picker. */
+  listMaxHeight: number;
   /** `toolbarStart` of the App (`renderer.81`). */
   start?: HTMLElement;
   /** `toolbarEnd` of the App, after the time controls (`renderer.113`). */
@@ -41,7 +43,16 @@ interface Props {
  * `fieldset` disables their buttons. The elements of the App are not in the `fieldset`.
  * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/fieldset#disabled
  */
-export const RendererToolbar = ({ refresh, presets, start, end, barRef, timeRange, timeZone }: Props) => {
+export const RendererToolbar = ({
+  refresh,
+  presets,
+  listMaxHeight,
+  start,
+  end,
+  barRef,
+  timeRange,
+  timeZone,
+}: Props) => {
   const styles = useStyles2(getStyles);
   return (
     <div className={styles.bar} ref={barRef} {...{ [TOOLBAR_ATTRIBUTE]: '' }}>
@@ -51,7 +62,7 @@ export const RendererToolbar = ({ refresh, presets, start, end, barRef, timeRang
       </span>
       {presets && (
         <div className={styles.controls}>
-          <PresetPicker {...presets} />
+          <PresetPicker {...presets} maxHeight={listMaxHeight} />
         </div>
       )}
       {refresh && (

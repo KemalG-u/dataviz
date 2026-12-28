@@ -155,6 +155,7 @@ export const RendererView = ({
                 <RendererToolbar
                   refresh={refresh}
                   presets={presets}
+                  listMaxHeight={height - toolbarHeight}
                   start={toolbarStart}
                   end={toolbarEnd}
                   barRef={toolbarRef}

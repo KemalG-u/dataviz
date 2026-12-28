@@ -103,6 +103,9 @@ class Renderer {
     this.signals = newSignals();
     this.input = spec;
     this.previews.forEach((preview) => (preview.prepared = undefined));
+    if (!presetsOf(spec).some(({ name }) => name === this.preset)) {
+      this.preset = undefined;
+    }
     this.spec = applyPreset(spec, this.preset);
     this.localRange = undefined;
     this.prepared = prepare(this.spec, this.adapters, this.session, this.redraw);

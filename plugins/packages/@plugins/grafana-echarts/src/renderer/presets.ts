@@ -1,7 +1,7 @@
 // Spike for #751: the presets of the chart of a viz spec, and a viz spec with the values of a preset.
 // shortcut: the pick lives only in the Renderer, so a save and a new tool call do not keep it. The contract needs
 // a rule for the Renderer to tell the App the pick (#751).
-import chartTypes from '@grafana/viz-contract/registry/chart-types.json';
+import { chartName } from './chartName';
 import { type ChartPreset } from './chartOptions';
 import chartOptionLists from './chartOptions.json';
 import { isObject } from './parseSpec';
@@ -12,12 +12,8 @@ export function presetsOf(spec: unknown): ChartPreset[] {
   if (!panel) {
     return [];
   }
-  const options = isObject(panel.options) ? panel.options : {};
-  // The chart row of the panel: the row of the panel type whose options the spec has, else the first row.
-  const rows = chartTypes.charts.filter((row) => row.panel === panel.type);
-  const row =
-    rows.find((item) => Object.entries(item.options).every(([key, value]) => options[key] === value)) ?? rows[0];
-  const lists = Object.entries(chartOptionLists).find(([name]) => name === row?.name)?.[1];
+  const name = chartName(panel.type, isObject(panel.options) ? panel.options : {});
+  const lists = Object.entries(chartOptionLists).find(([key]) => key === name)?.[1];
   return lists && 'presets' in lists ? lists.presets : [];
 }
 

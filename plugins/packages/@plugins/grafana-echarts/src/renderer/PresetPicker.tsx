@@ -17,6 +17,11 @@ export interface PresetOptions {
   preview: (name: string) => PresetPreview;
 }
 
+interface Props extends PresetOptions {
+  /** The largest height of the list, so it stays in the element of the App and scrolls. */
+  maxHeight: number;
+}
+
 /** The largest number of cards in one row. */
 const MAX_COLUMNS = 3;
 
@@ -25,7 +30,7 @@ const MAX_COLUMNS = 3;
  * its end, and draw only while the list is open. "No preset" goes back to the options of the viz spec.
  * https://developers.grafana.com/ui/latest/index.html?path=/docs/inputs-button--docs
  */
-export const PresetPicker = ({ list, value, onPick, preview }: PresetOptions) => {
+export const PresetPicker = ({ list, value, onPick, preview, maxHeight }: Props) => {
   const [open, setOpen] = useState(false);
   const styles = useStyles2(getStyles);
   const pick = (name: string | undefined) => {
@@ -41,7 +46,10 @@ export const PresetPicker = ({ list, value, onPick, preview }: PresetOptions) =>
       {open && (
         <div
           className={styles.list}
-          style={{ gridTemplateColumns: `repeat(${Math.min(list.length, MAX_COLUMNS)}, ${CARD_WIDTH_PX}px)` }}
+          style={{
+            maxHeight,
+            gridTemplateColumns: `repeat(${Math.min(list.length, MAX_COLUMNS)}, ${CARD_WIDTH_PX}px)`,
+          }}
         >
           {list.map((preset) => (
             <PresetCard
@@ -73,7 +81,8 @@ const getStyles = (theme: GrafanaTheme2) => ({
     display: 'grid',
     gap: theme.spacing(1),
     maxWidth: '100%',
-    maxHeight: 420,
+    // The rows keep the height of the cards, so the list scrolls when `maxHeight` is lower.
+    gridAutoRows: 'max-content',
     overflow: 'auto',
     padding: theme.spacing(1),
     background: theme.colors.background.primary,
