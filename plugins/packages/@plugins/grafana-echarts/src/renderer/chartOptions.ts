@@ -284,10 +284,13 @@ export const CORE: Record<string, { options: string[]; fieldConfig: string[] }> 
   // The same options as the adapter of core Heatmap (`lib/grafana/panelChange/heatmap.ts`).
   heatmap: {
     options: [
+      'yAxis.axisPlacement',
       'yAxis.unit',
       'yAxis.decimals',
       'yAxis.min',
       'yAxis.max',
+      'yAxis.axisWidth',
+      'yAxis.axisLabel',
       'yAxis.reverse',
       'color.mode',
       'color.min',
@@ -299,6 +302,8 @@ export const CORE: Record<string, { options: string[]; fieldConfig: string[] }> 
       'filterValues.le',
       'filterValues.ge',
       ...TOOLTIP,
+      'tooltip.yHistogram',
+      'tooltip.showColorScale',
     ],
     fieldConfig: [],
   },
@@ -401,7 +406,7 @@ function toOption(
 export const isAtOrInside = (path: string, start: string) => path === start || path.startsWith(`${start}.`);
 
 /**
- * The options of a chart row, as the panel reads them. The `histogram` row of the contract 1.38.0 has the
+ * The options of a chart row, as the panel reads them. The `histogram` row of the contract 1.40.0 has the
  * `histogram` switch, and the Renderer draws it as the `histogram` series type (`prepareECharts`).
  */
 export const rowOptions = (row: (typeof chartTypes.charts)[number]): Record<string, unknown> =>
