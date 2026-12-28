@@ -1,6 +1,6 @@
-import { registerUpdateLifecycle } from 'echarts/core';
-import { type CartesianAxisModel } from 'echarts/types/src/coord/cartesian/AxisModel';
-import { type Text } from 'echarts/types/src/util/graphic';
+import type { registerUpdateLifecycle } from 'echarts/core';
+import type { CartesianAxisModel } from 'echarts/types/src/coord/cartesian/AxisModel';
+import type { Text } from 'echarts/types/src/util/graphic';
 
 type AxisPart = Pick<Text, 'anid' | 'ignore' | 'y' | 'getBoundingRect'>;
 
@@ -36,8 +36,8 @@ function showEndLabels({ axis }: CartesianAxisModel): void {
   }
 }
 
-export function registerAxisEndLabels(): void {
-  registerUpdateLifecycle('series:beforeupdate', (ecModel) => {
+export function registerAxisEndLabels(register: typeof registerUpdateLifecycle): void {
+  register('series:beforeupdate', (ecModel) => {
     ecModel.eachComponent('yAxis', (model: object) => {
       if (!isCartesianAxis(model)) {
         return;
