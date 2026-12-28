@@ -11,19 +11,18 @@ test('a custom ECharts initializer bundles only the selected Grafana extensions'
   const dir = mkdtempSync(join(tmpdir(), 'viz-ui-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const entry = {};
-  for (const [name, exports] of Object.entries({
-    bare: 'initializeECharts',
-    heatmap: 'initializeECharts, registerHeatmapCellsShape',
-  })) {
+  for (const name of ['bare', 'heatmap']) {
     entry[name] = join(dir, name + '.mjs');
-    writeFileSync(entry[name], `export { ${exports} } from '@grafana/viz-ui/echarts';`);
+    const heatmap =
+      name === 'heatmap' ? "export { registerHeatmapCellsShape } from 'extensions/heatmapCellsShape.ts';" : '';
+    writeFileSync(entry[name], `export { initializeECharts } from '@grafana/viz-ui/echarts'; ${heatmap}`);
   }
 
   const stats = await promisify(webpack)({
     mode: 'production',
     entry,
     output: { path: dir, filename: '[name].js', library: { type: 'commonjs2' } },
-    resolve: { modules: [resolve('node_modules'), 'node_modules'] },
+    resolve: { modules: [resolve('src/lib/echarts'), resolve('node_modules'), 'node_modules'] },
     module: {
       rules: [{ test: /\.ts$/, loader: 'swc-loader', options: { jsc: { parser: { syntax: 'typescript' } } } }],
     },

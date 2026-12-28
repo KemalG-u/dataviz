@@ -1,4 +1,4 @@
-import type { SchemeGradient } from '@grafana/viz-ui/echarts';
+import type { SchemeGradient } from 'lib/echarts/extensions/plotGradient';
 import {
   colorManipulator,
   type Field,
@@ -45,7 +45,7 @@ export function getHueGradientStops(color: string, opacity: number, isDark: bool
 }
 
 /** The colors of the core gradient mode "Scheme" of one field, over the values of its y axis. */
-export type { SchemeGradient } from '@grafana/viz-ui/echarts';
+export type { SchemeGradient } from 'lib/echarts/extensions/plotGradient';
 
 /**
  * Core `getScaleGradientFn`: the threshold steps of the color scheme "From thresholds", or the colors of a scheme

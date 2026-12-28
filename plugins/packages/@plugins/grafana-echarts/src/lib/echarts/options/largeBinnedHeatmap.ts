@@ -1,4 +1,4 @@
-import type { HeatmapCellRects } from '@grafana/viz-ui/echarts';
+import type { HeatmapCellRects } from 'lib/echarts/extensions/heatmapCellsShape';
 import { type CustomSeriesOption, type CustomSeriesRenderItemReturn } from 'echarts';
 import { getInstanceByDom } from 'echarts/core';
 import { type VisualMapComponentOption } from 'echarts/types/dist/shared';
@@ -12,7 +12,7 @@ import { seriesTooltip } from 'lib/echarts/tooltip/option';
 import { type BinnedHeatmapTooltipContext } from 'lib/echarts/tooltip/types';
 
 /** The pixel rects of the cells of one color. The `heatmapCells` shape draws them and finds the hovered cell. */
-export type { HeatmapCellRects } from '@grafana/viz-ui/echarts';
+export type { HeatmapCellRects } from 'lib/echarts/extensions/heatmapCellsShape';
 
 /** Most groups that have one value each. A frame with more values has one group for each color. */
 const MAX_VALUE_GROUPS = 256;

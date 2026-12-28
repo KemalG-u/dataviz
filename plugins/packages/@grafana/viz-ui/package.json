@@ -10,11 +10,11 @@
     "directory": "plugins/packages/@grafana/viz-ui"
   },
   "exports": {
-    "./echarts": "./src/echarts/index.ts",
-    "./echarts/defaults": "./src/echarts/defaults.ts"
+    "./echarts": "./src/echarts/index.ts"
   },
   "files": [
-    "dist"
+    "dist/echarts/index.js",
+    "dist/echarts/index.d.ts"
   ],
   "publishConfig": {
     "access": "public",
@@ -22,10 +22,6 @@
       "./echarts": {
         "types": "./dist/echarts/index.d.ts",
         "import": "./dist/echarts/index.js"
-      },
-      "./echarts/defaults": {
-        "types": "./dist/echarts/defaults.d.ts",
-        "import": "./dist/echarts/defaults.js"
       }
     }
   },

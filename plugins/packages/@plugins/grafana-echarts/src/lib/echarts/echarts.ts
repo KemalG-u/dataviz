@@ -1,7 +1,7 @@
 import { graphic, helper, registerUpdateLifecycle, use } from 'echarts/core';
 
 import { initializeECharts } from '@grafana/viz-ui/echarts';
-import { defaultExtensions, defaultModules } from '@grafana/viz-ui/echarts/defaults';
+import { defaultExtensions, defaultModules } from './extensions/defaults';
 
 initializeECharts({ graphic, helper, registerUpdateLifecycle, use }, defaultModules, defaultExtensions);
 

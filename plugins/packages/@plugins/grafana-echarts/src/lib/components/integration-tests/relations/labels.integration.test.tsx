@@ -26,7 +26,7 @@ import {
 } from 'test/relationsCanvas';
 
 import { GRAPH_EDGES_WIDE } from 'lib/echarts/relations/converters/contract';
-import { revealEdgeLabelsFor } from '@grafana/viz-ui/echarts';
+import { revealEdgeLabelsFor } from 'lib/echarts/extensions/reveal';
 
 /** Build a crowded graph with 12 nodes. */
 const renderCrowdedGraph = (options: Parameters<typeof renderRelations>[0]['options']) =>

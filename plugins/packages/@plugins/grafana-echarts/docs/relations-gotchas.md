@@ -8,8 +8,8 @@ Other traps are written where they apply. Read these first:
 | Area                                                  | Where                                             |
 | ----------------------------------------------------- | ------------------------------------------------- |
 | Canvas snapshots, Advanced options, `source`/`target` | [AGENTS.md](../AGENTS.md), "Silent failures"      |
-| `series.labelLayout` needs the `LabelLayout` feature  | `../../@grafana/viz-ui/src/echarts/defaults.ts`   |
-| Graph edge labels: pan, zoom, and overlap             | `../../@grafana/viz-ui/src/echarts/edgeLabels.ts` |
+| `series.labelLayout` needs the `LabelLayout` feature  | `src/lib/echarts/extensions/defaults.ts`          |
+| Graph edge labels: pan, zoom, and overlap             | `src/lib/echarts/extensions/edgeLabels.ts`        |
 | Graph link color keywords                             | `src/lib/echarts/relations/options/linkColor.ts`  |
 | Axis-aligned graph edges that move off their nodes    | `src/lib/echarts/relations/options/layout.ts`     |
 | Hover emphasis and the pinned tooltip                 | `src/lib/components/tooltip/useEChartsTooltip.ts` |
@@ -25,7 +25,7 @@ comes from the previous geometry.
 
 After a resize, the axis can be outside the ribbon. The full ribbon then shows one end color.
 
-The plugin corrects this. `registerChordFill` in `../../@grafana/viz-ui/src/echarts/chordFill.ts` moves the axis to
+The plugin corrects this. `registerChordFill` in `src/lib/echarts/extensions/chordFill.ts` moves the axis to
 the final geometry after each series update.
 
 A ribbon with emphasis paints a copy of the gradient, and a fill animation holds the old axis in its keyframes. Thus,
