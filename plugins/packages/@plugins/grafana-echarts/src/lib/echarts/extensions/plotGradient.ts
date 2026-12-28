@@ -1,5 +1,6 @@
 import type { LinearGradientObject } from 'echarts';
 import type * as core from 'echarts/core';
+import type { EChartsExtension } from './initializeECharts.ts';
 export interface SchemeGradient {
   /** The y value and the color of each stop, from the lowest value. With `range`, the value is a fraction of the range. */
   stops: Array<[number, string]>;
@@ -131,10 +132,7 @@ function isColorStyle(style: unknown): style is { color?: unknown } {
  * https://echarts.apache.org/en/option.html#series-line.lineStyle.color
  * https://echarts.apache.org/en/option.html#series-line.areaStyle.color
  */
-export function registerLinePlotGradients({
-  helper,
-  registerUpdateLifecycle,
-}: Pick<typeof core, 'helper' | 'registerUpdateLifecycle'>): void {
+function install({ helper, registerUpdateLifecycle }: Pick<typeof core, 'helper' | 'registerUpdateLifecycle'>): void {
   registerUpdateLifecycle('series:beforeupdate', (ecModel) => {
     // The data range of each value axis, for this update: each series and each style of the axis reads it one time.
     const dataRanges = new Map<object, [number, number]>();
@@ -205,3 +203,9 @@ export function registerLinePlotGradients({
     });
   });
 }
+
+export const registerLinePlotGradients: EChartsExtension = {
+  id: '@grafana/line-plot-gradients',
+  revision: 1,
+  afterUse: install,
+};

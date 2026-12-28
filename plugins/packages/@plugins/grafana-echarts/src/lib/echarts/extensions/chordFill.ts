@@ -1,5 +1,6 @@
 import type { ChordSeriesOption } from 'echarts/charts';
 import type * as core from 'echarts/core';
+import type { EChartsExtension } from './initializeECharts.ts';
 
 type ChordEdgeItemOption = NonNullable<ChordSeriesOption['edges']>[number];
 type ChordEdgeLineStyleOption = NonNullable<ChordEdgeItemOption['lineStyle']>;
@@ -79,10 +80,7 @@ function alignGradientAxis(ribbon: Path, layout: unknown, graphic: typeof core.g
  * A `gradient` fill gets its axis from the geometry of the previous render.
  * https://github.com/apache/echarts/blob/master/src/chart/chord/ChordEdge.ts
  */
-export function registerChordFill({
-  registerUpdateLifecycle,
-  graphic,
-}: Pick<typeof core, 'registerUpdateLifecycle' | 'graphic'>): void {
+function install({ registerUpdateLifecycle, graphic }: Pick<typeof core, 'registerUpdateLifecycle' | 'graphic'>): void {
   registerUpdateLifecycle('series:afterupdate', (ecModel) => {
     ecModel.eachSeriesByType('chord', (seriesModel) => {
       const edgeData = seriesModel.getData().graph?.edgeData;
@@ -110,3 +108,9 @@ export function registerChordFill({
     });
   });
 }
+
+export const registerChordFill: EChartsExtension = {
+  id: '@grafana/chord-fill',
+  revision: 1,
+  afterUse: install,
+};
