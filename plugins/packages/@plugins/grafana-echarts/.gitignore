@@ -75,6 +75,8 @@ scripts/*
 !scripts/build-basemap.mjs
 !scripts/check-contract-rules.mjs
 !scripts/renderer-dev.mjs
+!scripts/renderer-package/
+!scripts/renderer-envelope.test.mjs
 !scripts/renderer-manifest.mjs
 !scripts/renderer-manifest.test.mjs
 !scripts/check-panel-versions.mjs
