@@ -70,6 +70,17 @@ import { registerAxisEndLabels } from './endLabels.ts';
 import { registerHeatmapCellsShape } from './heatmapCellsShape.ts';
 import { registerLinePlotGradients } from './plotGradient.ts';
 
+export { HEATMAP_CELLS_SHAPE, type HeatmapCellRects } from './heatmapCellsShape.ts';
+export {
+	getPlotGradient,
+	getScaleGradient,
+	getScaleGradientStops,
+	type PlotGradient,
+	type ScaleGradient,
+	type SchemeGradient,
+} from './plotGradient.ts';
+export { type FocusedMark, revealEdgeLabelsFor, revealEdgeLabelsForLegend } from './reveal.ts';
+
 // Module namespace objects can differ between bundles that share the same registry.
 // The use function belongs to that registry and keeps its identity across those wrappers.
 const initialization = Symbol.for('@grafana/echarts-initializer');

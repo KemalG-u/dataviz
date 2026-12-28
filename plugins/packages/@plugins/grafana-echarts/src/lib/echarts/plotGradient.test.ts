@@ -1,4 +1,4 @@
-import { getScaleGradientStops } from '@grafana/viz-ui/internal/plotGradient';
+import { getScaleGradientStops } from '@grafana/viz-ui/echarts';
 
 // The stops of the core gradient mode "Scheme", as core `scaleGradient`:
 // https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/uPlot/config/gradientFills.ts

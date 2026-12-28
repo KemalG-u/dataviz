@@ -26,7 +26,7 @@ import { getBarItemStyle } from 'lib/echarts/options/bars';
 import { getThemedLabelStyle } from 'lib/echarts/options/labels';
 import { type CartesianSeriesInput, type CartesianValueLabelInput } from 'lib/echarts/options/types';
 import { type PerfSeriesOptions } from 'lib/echarts/performance/types';
-import { getPlotGradient, getScaleGradient } from '@grafana/viz-ui/internal/plotGradient';
+import { getPlotGradient, getScaleGradient } from '@grafana/viz-ui/echarts';
 import { formatEChartsValue } from 'lib/echarts/style';
 import {
   type GradientStop,

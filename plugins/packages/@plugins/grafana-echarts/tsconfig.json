@@ -10,7 +10,6 @@
     "paths": {
       "*": ["./src/*"],
       "@grafana/viz-ui/echarts": ["./node_modules/@grafana/viz-ui/src/echarts/index.ts"],
-      "@grafana/viz-ui/internal/*": ["./node_modules/@grafana/viz-ui/src/echarts/*"],
       "@grafana/data/unstable": ["./node_modules/@grafana/data/dist/esm/unstable.d.mts"],
       // The source of `@grafana/table` imports this entry.
       "@grafana/ui/unstable": ["./node_modules/@grafana/ui/dist/esm/unstable.d.mts"],

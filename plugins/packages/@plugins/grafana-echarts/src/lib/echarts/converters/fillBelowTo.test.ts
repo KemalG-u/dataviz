@@ -1,6 +1,6 @@
 import { type DataFrame, FieldType, toDataFrame } from '@grafana/data';
 import { type LineSeriesOption } from 'echarts';
-import { getPlotGradient } from '@grafana/viz-ui/internal/plotGradient';
+import { getPlotGradient } from '@grafana/viz-ui/echarts';
 import { applyFillBelowTo, FILL_BELOW_TO_DEFAULT_OPACITY, resolveFillBelowTo } from './fillBelowTo';
 
 type FieldInput = { name: string; fillBelowTo?: string; displayName?: string; displayNameFromDS?: string };

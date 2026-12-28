@@ -1,6 +1,6 @@
 import { type EChartsOption, type LinearGradientObject } from 'echarts';
 import { type EChartsType, init } from 'lib/echarts/echarts';
-import { getPlotGradient, getScaleGradient } from '@grafana/viz-ui/internal/plotGradient';
+import { getPlotGradient, getScaleGradient } from '@grafana/viz-ui/echarts';
 
 // `registerLinePlotGradients` sizes only the gradients of `getPlotGradient` to the plot area. A line series with a
 // linear gradient of its own keeps the ECharts sizing: the bounding box of the line.

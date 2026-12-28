@@ -1,7 +1,7 @@
 import { DataHoverClearEvent, DataHoverEvent, type EventBus } from '@grafana/data';
 import { type ChartContext, type ChartModule } from 'lib/echarts/charts/types';
 import { type EChartsType } from 'lib/echarts/echarts';
-import { revealEdgeLabelsForLegend } from '@grafana/viz-ui/internal/reveal';
+import { revealEdgeLabelsForLegend } from '@grafana/viz-ui/echarts';
 import { type RefObject, useCallback, useEffect, useRef } from 'react';
 
 /**

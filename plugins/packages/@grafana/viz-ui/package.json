@@ -10,8 +10,7 @@
     "directory": "plugins/packages/@grafana/viz-ui"
   },
   "exports": {
-    "./echarts": "./src/echarts/index.ts",
-    "./internal/*": "./src/echarts/*.ts"
+    "./echarts": "./src/echarts/index.ts"
   },
   "files": [
     "dist"
