@@ -45,7 +45,7 @@
     "echarts": "6.1.0"
   },
   "peerDependencies": {
-    "echarts": "6.1.0"
+    "echarts": "~6.1.0"
   },
   "peerDependenciesMeta": {
     "echarts": {

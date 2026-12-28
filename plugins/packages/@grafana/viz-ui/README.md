@@ -1,6 +1,6 @@
 # @grafana/viz-ui
 
-Install `@grafana/viz-ui` and `echarts@6.1.0` in the browser host. Initialize the shared ECharts runtime before exposing its modules to panels.
+Install `@grafana/viz-ui` and `echarts@~6.1.0` in the browser host. Initialize the shared ECharts runtime before exposing its modules to panels.
 
 ```ts
 import * as core from 'echarts/core';
