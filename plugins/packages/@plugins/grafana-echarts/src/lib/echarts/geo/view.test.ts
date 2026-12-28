@@ -1,4 +1,4 @@
-import { init } from 'lib/echarts/echarts';
+import { init } from 'test/echarts';
 import { resolveCoreMapView } from 'lib/grafana/geo/view';
 import { BASEMAP_NAME, registerBasemap } from './basemap';
 import { projectLonLat, WORLD_BOUNDING_COORDS, webMercator } from './projection';

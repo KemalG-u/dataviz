@@ -1,3 +1,4 @@
+import './echarts';
 import {
   createTheme,
   type DataFrame,

@@ -21,6 +21,7 @@ import { type PanelProps } from '@grafana/data';
 import { LoadingPlaceholder } from '@grafana/ui';
 import { ChartErrorBoundary } from 'lib/components/ChartErrorBoundary';
 import { PanelRenderErrorView } from 'lib/components/PanelRenderErrorView';
+import { loadFamily } from 'lib/echarts/loadFamily';
 import { type ChartFamily } from 'lib/echarts/charts/autoSeriesType';
 import { GrafanaPanelServices } from 'lib/grafana/GrafanaPanelServices';
 import React, { lazy, Suspense, useState } from 'react';
@@ -45,7 +46,7 @@ export const makeLazyPanel = (family: ChartFamily, preload?: () => Promise<void>
   // arrives. A Suspense fallback at that time holds the chart back for 300 ms (the fallback throttle of React).
   let Ready: React.ComponentType<PanelComponentProps> | undefined;
   const load = () =>
-    Promise.all([loadPanel(), preload?.()]).then(([m]) => {
+    Promise.all([loadPanel(), loadFamily(family), preload?.()]).then(([m]) => {
       Ready = m.default;
       return m;
     });

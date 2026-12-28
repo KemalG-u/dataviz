@@ -1,4 +1,4 @@
-import { init } from 'lib/echarts/echarts';
+import { init } from 'test/echarts';
 import { drawDragLine, readGridRect, readNavGrid, type Rect, stepAcross } from './touchNav';
 
 const mount = (option: object) => {

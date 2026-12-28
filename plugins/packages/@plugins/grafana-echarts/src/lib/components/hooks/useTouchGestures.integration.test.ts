@@ -1,7 +1,7 @@
 import { createTheme } from '@grafana/data';
 import { renderHook } from '@testing-library/react';
 import { graphic } from 'echarts/core';
-import { init } from 'lib/echarts/echarts';
+import { init } from 'test/echarts';
 import { zoomOutTimeRange } from 'lib/grafana/time/zoomOut';
 import { type EChartsTooltipController } from '../tooltip/types';
 import { type TouchTime, useTouchGestures } from './useTouchGestures';

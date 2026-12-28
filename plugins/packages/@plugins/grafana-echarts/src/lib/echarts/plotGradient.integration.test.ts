@@ -1,5 +1,5 @@
 import { type EChartsOption, type LinearGradientObject } from 'echarts';
-import { type EChartsType, init } from 'lib/echarts/echarts';
+import { type EChartsType, init } from 'test/echarts';
 import { getPlotGradient, getScaleGradient } from 'lib/echarts/extensions/plotGradient';
 
 // `registerLinePlotGradients` sizes only the gradients of `getPlotGradient` to the plot area. A line series with a

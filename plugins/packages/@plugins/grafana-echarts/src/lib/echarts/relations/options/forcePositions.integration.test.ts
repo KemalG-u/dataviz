@@ -1,5 +1,5 @@
 import { type GraphSeriesOption } from 'echarts';
-import { type EChartsType, init } from 'lib/echarts/echarts';
+import { type EChartsType, init } from 'test/echarts';
 import {
   prepareForceStart,
   readLiveForceLayout,

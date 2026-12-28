@@ -1,5 +1,5 @@
 import { type EChartsOption } from 'echarts';
-import { type EChartsType, init } from 'lib/echarts/echarts';
+import { type EChartsType, init } from 'test/echarts';
 import { applyForceLayoutHoverFade } from 'lib/echarts/relations/forceHoverFade';
 
 const graphOption = (layoutAnimation: boolean): EChartsOption => ({

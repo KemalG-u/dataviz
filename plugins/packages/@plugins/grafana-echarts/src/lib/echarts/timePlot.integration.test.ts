@@ -1,6 +1,6 @@
 import { createTheme, dateTime, type TimeRange } from '@grafana/data';
 import { type StreamLayer } from 'lib/echarts/converters/stream';
-import { type EChartsType, init } from 'lib/echarts/echarts';
+import { type EChartsType, init } from 'test/echarts';
 import { getStreamSingleAxis } from 'lib/echarts/options/stream';
 import { getStreamBubbleAxes } from 'lib/echarts/options/streamBubble';
 import { getSingleAxisRects } from 'lib/echarts/plotArea';

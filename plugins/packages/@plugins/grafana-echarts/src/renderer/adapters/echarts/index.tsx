@@ -4,7 +4,7 @@ import '../../setup';
 import { type PanelPlugin } from '@grafana/data';
 import { type ChartFamily } from 'lib/echarts/charts/autoSeriesType';
 import { getInstanceByDom } from 'lib/echarts/echarts';
-import { registerGeoChart } from 'lib/echarts/geo/chart';
+import { loadFamily } from 'lib/echarts/loadFamily';
 import { plugin as cartesian } from 'modules/cartesian/module';
 import { plugin as gauge } from 'modules/gauge/module';
 import { plugin as geo } from 'modules/geo/module';
@@ -42,17 +42,27 @@ const canvasImage = (canvas: HTMLCanvasElement, scale: number) => {
  * The adapter of one ECharts panel. The option types differ for each panel, and the Renderer reads only the generic
  * parts. `family` is the `family` that the module gives to `makeLazyPanel`.
  */
-const echarts = (plugin: PanelPlugin, family: ChartFamily): Adapter => ({
-  plugin,
-  prepare: (input) => prepareECharts(input, family),
-  render: (props) => <EChartsPanel {...props} family={family} />,
-  canvasImage,
-  report: chartReport,
-});
-
-// The geo module loads the basemap with an `import()` before its first draw. The Renderer bundle has no chunks,
-// so it registers the basemap here, once.
-registerGeoChart();
+const echarts = (plugin: PanelPlugin, family: ChartFamily): Adapter => {
+  const ReadyPanel = React.lazy(async () => {
+    await loadFamily(family);
+    if (family === 'geo') {
+      const { registerGeoChart } = await import('lib/echarts/geo/chart');
+      registerGeoChart();
+    }
+    return { default: EChartsPanel };
+  });
+  return {
+    plugin,
+    prepare: (input) => prepareECharts(input, family),
+    render: (props) => (
+      <React.Suspense fallback={null}>
+        <ReadyPanel {...props} family={family} />
+      </React.Suspense>
+    ),
+    canvasImage,
+    report: chartReport,
+  };
+};
 
 // The heatmap module also preloads core's heatmap transformer from the host registry. Outside Grafana that registry
 // is empty, so the preload gives nothing, and the panel draws the frames as they are. The Renderer does not call it.

@@ -1,6 +1,6 @@
 import { type EChartsOption, type GridComponentOption } from 'echarts';
 import { type ValueAxisBaseOption } from 'echarts/types/src/coord/axisCommonTypes';
-import { type EChartsType, init } from 'lib/echarts/echarts';
+import { type EChartsType, init } from 'test/echarts';
 import { getHeatmapGrid, OUTER_BOUNDS_GRID } from 'lib/echarts/grid/grid';
 
 const WIDTH = 400;
