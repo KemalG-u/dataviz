@@ -78,6 +78,21 @@ describe('initializeECharts', () => {
     expect(lazy.afterUse).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps an interrupted early hook reserved after a previous late hook fails', () => {
+    const { runtime } = makeRuntime();
+    const broken = {
+      id: 'broken',
+      revision: 1,
+      afterUse: () => {
+        throw new Error('hook failure');
+      },
+    };
+    expect(() => initializeECharts(runtime, [], [broken, ordered])).toThrow('hook failure');
+    expect(() => initializeECharts(runtime, [], [ordered])).toThrow('failed');
+    expect(() => initializeECharts(runtime, [], [{ id: ordered.id, revision: 2 }])).toThrow('Incompatible');
+    expect(runtime.registerUpdateLifecycle).toHaveBeenCalledTimes(1);
+  });
+
   it('stops before installing modules if an early hook fails', () => {
     const { runtime } = makeRuntime();
     const broken = {
