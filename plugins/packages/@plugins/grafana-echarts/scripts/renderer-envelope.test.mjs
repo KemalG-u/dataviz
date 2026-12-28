@@ -811,6 +811,20 @@ test('reuse hidden calculators across updates without mutating the palette or sa
   assert.equal(spec.overrides[0].color.mode, 'palette-colorblind');
 });
 
+test('match native and renderer paint across field renames', () => {
+  const render = withEnvelope((_, { panel }) => panel);
+  const stroke = { width: 6, opacity: 0.24 };
+  const rename = { field: 'Search', displayName: 'New Search' };
+  for (const overrides of [[{ ...rename, stroke }], [{ field: 'Search', stroke }, rename]]) {
+    const panel = render(null, { ...resource, spec: { vizType: 'line', overrides } }, context);
+    assert.equal(panel.fieldConfig.overrides[0].matcher.options, 'Search');
+    assert.ok(
+      panel.fieldConfig.overrides[0].properties.some(({ id, value }) => id === 'custom.lineWidth' && value === 6)
+    );
+    assert.deepEqual(panel.options.rendererPaint, [{ field: 'New Search', opacity: 0.24 }]);
+  }
+});
+
 test('lower shared paint independently from geometry and preserve sparse field overrides', () => {
   const render = withEnvelope((_, { panel }) => panel);
   const resolve = (spec) => render(null, { ...resource, spec }, context);

@@ -91,10 +91,17 @@ export function lowerPresentation(vizType, settings, options, custom) {
       defaults[key] = value;
     }
   }
+  // Native overrides match the source field. ECharts sees the final series name.
+  const names = new Map();
+  for (const { field, displayName } of overrides) {
+    if (displayName !== undefined) {
+      names.set(field, displayName);
+    }
+  }
   const rules = [];
   for (const { field, fill, stroke, ...rule } of overrides) {
     const style = {};
-    lowerPaint(vizType, { fill, stroke }, options, style, field);
+    lowerPaint(vizType, { fill, stroke }, options, style, names.get(field) ?? field);
     const pairs = properties(rule);
     for (const [key, value] of Object.entries(style)) {
       pairs.push(['custom.' + key, value]);
