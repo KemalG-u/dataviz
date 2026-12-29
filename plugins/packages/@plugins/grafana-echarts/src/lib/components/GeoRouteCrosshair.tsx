@@ -1,19 +1,18 @@
 import { css } from '@emotion/css';
-import { colorManipulator, type EventBus } from '@grafana/data';
+import { colorManipulator } from '@grafana/data';
 import { DashboardCursorSync } from '@grafana/schema';
 import { usePanelContext } from '@grafana/ui';
 import { type EChartsType } from 'lib/echarts/echarts';
 import { connectCursorSync } from 'lib/grafana/cursorSync';
 import { type LonLat } from 'lib/grafana/geo/gazetteer';
 import { getTrackPosition, type RouteTrack } from 'lib/grafana/geo/routeTrack';
-import React, { type RefObject, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 interface Props {
   /** The rows of each route layer that has a time field. */
   tracks: RouteTrack[];
   /** The live ECharts instance; `null` before mount and after dispose. */
-  chartRef: RefObject<EChartsType | null>;
-  eventBus: EventBus;
+  chart: EChartsType | null;
 }
 
 /** One crosshair: the px position on the chart and the radius of the circle. */
@@ -33,31 +32,31 @@ const COLOR = '#607D8B';
  * Core: https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/geomap/layers/data/routeLayer.tsx
  * https://echarts.apache.org/en/api.html#echartsInstance.convertToPixel
  */
-export const GeoRouteCrosshair: React.FC<Props> = ({ tracks, chartRef, eventBus }) => {
-  // The crosshairs belong to the tracks of their hover: new data gives new tracks, so the old ones are not drawn.
-  const [hover, setHover] = useState<{ tracks: RouteTrack[]; crosshairs: Crosshair[] }>();
-  const { sync } = usePanelContext();
+export const GeoRouteCrosshair: React.FC<Props> = ({ tracks, chart }) => {
+  // The crosshairs belong to the tracks and the chart of their hover: new data gives new tracks, and a new pixel
+  // ratio gives a new chart, so the old ones are not drawn.
+  const [hover, setHover] = useState<{ tracks: RouteTrack[]; chart: EChartsType; crosshairs: Crosshair[] }>();
+  const { eventBus, sync } = usePanelContext();
   const syncRef = useRef(sync);
   useEffect(() => {
     syncRef.current = sync;
   });
 
   useEffect(() => {
-    if (!tracks.length) {
+    if (!tracks.length || !chart || eventBus == null) {
       return;
     }
     // The route points of the hover time, in degrees.
     let points: Array<{ lonLat: LonLat; radius: number }> = [];
     const draw = () => {
-      const chart = chartRef.current;
-      if (!chart || chart.isDisposed()) {
+      if (chart.isDisposed()) {
         return;
       }
       const crosshairs = points.flatMap(({ lonLat, radius }) => {
         const px = chart.convertToPixel({ geoIndex: 0 }, lonLat);
         return px ? [{ x: px[0], y: px[1], radius }] : [];
       });
-      setHover({ tracks, crosshairs });
+      setHover({ tracks, chart, crosshairs });
     };
     const cursorSync = connectCursorSync(eventBus, () => syncRef.current?.() ?? DashboardCursorSync.Off, {
       hover: ({ time }) => {
@@ -74,24 +73,21 @@ export const GeoRouteCrosshair: React.FC<Props> = ({ tracks, chartRef, eventBus 
     });
     // A zoom or a pan moves the route. ECharts sends `finished` after each draw.
     // https://echarts.apache.org/en/api.html#events.finished
-    // shortcut: reads the instance one time, so a chart that `EChart` makes again (a new pixel ratio) does not
-    // move the crosshair until the next hover. Pass the instance as state if that matters.
-    const chart = chartRef.current;
     const follow = () => {
       if (points.length) {
         draw();
       }
     };
-    chart?.on('finished', follow);
+    chart.on('finished', follow);
     return () => {
       cursorSync.dispose();
-      if (chart && !chart.isDisposed()) {
+      if (!chart.isDisposed()) {
         chart.off('finished', follow);
       }
     };
-  }, [tracks, chartRef, eventBus]);
+  }, [tracks, chart, eventBus]);
 
-  const crosshairs = hover?.tracks === tracks ? hover.crosshairs : [];
+  const crosshairs = hover?.tracks === tracks && hover.chart === chart ? hover.crosshairs : [];
   if (!crosshairs.length) {
     return null;
   }

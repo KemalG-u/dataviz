@@ -7,7 +7,6 @@ import { ChartNotices } from './ChartNotices';
 import { ChartTimeSlider, TIME_SLIDER_HEIGHT } from './ChartTimeSlider';
 import { ChartZoomControls } from './ChartZoomControls';
 import { GeoMarkersLegend } from './GeoMarkersLegend';
-import { GeoRouteCrosshair } from './GeoRouteCrosshair';
 import { EChart } from './EChart';
 import { useGeoInstanceState } from './hooks/useGeoInstanceState';
 import { useLegend } from './hooks/useLegend';
@@ -58,12 +57,6 @@ export const ChartContent: React.FC<ChartContentProps> = ({
   // The legends of the geo map layers, drawn over the chart. Other families supply none.
   const markerLegends = useMemo(
     () => (isPreview ? [] : (chartModule.getMarkerLegends?.(chartContext) ?? [])),
-    [chartModule, chartContext, isPreview]
-  );
-
-  // The rows of the geo route layers, for the crosshair of the dashboard hover time. Other families supply none.
-  const routeTracks = useMemo(
-    () => (isPreview ? [] : (chartModule.getRouteTracks?.(chartContext) ?? [])),
     [chartModule, chartContext, isPreview]
   );
 
@@ -120,7 +113,6 @@ export const ChartContent: React.FC<ChartContentProps> = ({
                 relationsViewRef={relationsViewRef}
               />
               {hostNotices === undefined && <ChartNotices notices={notices} />}
-              <GeoRouteCrosshair tracks={routeTracks} chartRef={chartInstanceRef} eventBus={eventBus} />
               <GeoMarkersLegend legends={markerLegends} />
               {outsideDataRange && (
                 <OutsideDataMessage dataRange={outsideDataRange} onChangeTimeRange={onChangeTimeRange} />

@@ -30,15 +30,16 @@ function fakeChart() {
     off: (_event: string, listener: () => void) => listeners.delete(listener),
   };
   const redraw = () => act(() => listeners.forEach((listener) => listener()));
-  return { chartRef: { current: chart as unknown as EChartsType }, view, redraw, listeners };
+  return { chart: chart as unknown as EChartsType, view, redraw, listeners };
 }
 
 /** The panel context of a dashboard with the shared crosshair on. */
-const SharedCrosshair = ({ children }: React.PropsWithChildren) => (
-  <PanelContextProvider value={{ sync: () => DashboardCursorSync.Crosshair } as PanelContext}>
-    {children}
-  </PanelContextProvider>
-);
+const sharedCrosshair = (eventBus: EventBusSrv) => {
+  const value = { eventBus, sync: () => DashboardCursorSync.Crosshair } as unknown as PanelContext;
+  return function SharedCrosshair({ children }: React.PropsWithChildren) {
+    return <PanelContextProvider value={value}>{children}</PanelContextProvider>;
+  };
+};
 
 const hover = (bus: EventBusSrv, point: Record<string, number>) =>
   act(() => bus.publish(new DataHoverEvent({ point })));
@@ -48,8 +49,8 @@ const crosshairParts = () => Array.from(screen.getByTestId('geo-route-crosshair'
 describe('GeoRouteCrosshair', () => {
   it('draws the circle and the two lines at the route point of the hover time', () => {
     const bus = new EventBusSrv();
-    render(<GeoRouteCrosshair tracks={[track]} chartRef={fakeChart().chartRef} eventBus={bus} />, {
-      wrapper: SharedCrosshair,
+    render(<GeoRouteCrosshair tracks={[track]} chart={fakeChart().chart} />, {
+      wrapper: sharedCrosshair(bus),
     });
     expect(screen.queryByTestId('geo-route-crosshair')).toBeNull();
 
@@ -62,8 +63,8 @@ describe('GeoRouteCrosshair', () => {
 
   it('removes the crosshair on DataHoverClearEvent, and ignores a hover with no time', () => {
     const bus = new EventBusSrv();
-    render(<GeoRouteCrosshair tracks={[track]} chartRef={fakeChart().chartRef} eventBus={bus} />, {
-      wrapper: SharedCrosshair,
+    render(<GeoRouteCrosshair tracks={[track]} chart={fakeChart().chart} />, {
+      wrapper: sharedCrosshair(bus),
     });
 
     hover(bus, { lat: 1, lon: 2 });
@@ -81,8 +82,8 @@ describe('GeoRouteCrosshair', () => {
     const onPlot = jest.spyOn(plot, 'matches').mockReturnValue(true);
     document.body.append(plot);
     const bus = new EventBusSrv();
-    render(<GeoRouteCrosshair tracks={[track]} chartRef={fakeChart().chartRef} eventBus={bus} />, {
-      wrapper: SharedCrosshair,
+    render(<GeoRouteCrosshair tracks={[track]} chart={fakeChart().chart} />, {
+      wrapper: sharedCrosshair(bus),
     });
     const publishHover = () => act(() => bus.publish(new DataHoverEvent({ point: { time: 1000 } }).setTags(['uplot'])));
 
@@ -97,20 +98,20 @@ describe('GeoRouteCrosshair', () => {
 
   it('removes the crosshair when the data changes: it refers to a row of the previous data', () => {
     const bus = new EventBusSrv();
-    const { chartRef } = fakeChart();
-    const { rerender } = render(<GeoRouteCrosshair tracks={[track]} chartRef={chartRef} eventBus={bus} />, {
-      wrapper: SharedCrosshair,
+    const { chart } = fakeChart();
+    const { rerender } = render(<GeoRouteCrosshair tracks={[track]} chart={chart} />, {
+      wrapper: sharedCrosshair(bus),
     });
     hover(bus, { time: 1000 });
 
-    rerender(<GeoRouteCrosshair tracks={[{ ...track }]} chartRef={chartRef} eventBus={bus} />);
+    rerender(<GeoRouteCrosshair tracks={[{ ...track }]} chart={chart} />);
     expect(screen.queryByTestId('geo-route-crosshair')).toBeNull();
   });
 
   it('moves the crosshair with the map when the chart draws again, and not after the hover ends', () => {
     const bus = new EventBusSrv();
-    const { chartRef, view, redraw } = fakeChart();
-    render(<GeoRouteCrosshair tracks={[track]} chartRef={chartRef} eventBus={bus} />, { wrapper: SharedCrosshair });
+    const { chart, view, redraw } = fakeChart();
+    render(<GeoRouteCrosshair tracks={[track]} chart={chart} />, { wrapper: sharedCrosshair(bus) });
     hover(bus, { time: 1000 });
     expect(crosshairParts()[2]).toHaveStyle({ left: '15px', top: '35px' });
 
@@ -126,9 +127,9 @@ describe('GeoRouteCrosshair', () => {
 
   it('stops listening to the chart and the event bus when it unmounts', () => {
     const bus = new EventBusSrv();
-    const { chartRef, listeners } = fakeChart();
-    const { unmount } = render(<GeoRouteCrosshair tracks={[track]} chartRef={chartRef} eventBus={bus} />, {
-      wrapper: SharedCrosshair,
+    const { chart, listeners } = fakeChart();
+    const { unmount } = render(<GeoRouteCrosshair tracks={[track]} chart={chart} />, {
+      wrapper: sharedCrosshair(bus),
     });
     expect(listeners.size).toBe(1);
 
