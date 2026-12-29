@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import Ajv from 'ajv/dist/2020.js';
 import schema from '@grafana/viz-contract/schemas/viz-spec.schema.json' with { type: 'json' };
-import { readData } from './src/data.mjs';
-import { cases, config, live, snapshot } from './src/examples.mjs';
-import { root } from './src/schema.mjs';
+import { readData } from './src/data.ts';
+import { cases, config, live, snapshot } from './src/examples.ts';
+import { root } from './src/schema.ts';
 
 test('every offline playground example produces a v1 renderer input', () => {
   const validate = new Ajv({ strict: false, validateFormats: false }).compile(schema);
@@ -25,17 +25,23 @@ test('every offline playground example produces a v1 renderer input', () => {
 });
 
 test('editor hints include panel options and shared field definitions', () => {
-  const panel = root['grafana-echartscartesian-panel'].props.panel.props;
-  assert.ok(panel.options.props.seriesType.values.includes('Auto'));
-  const defaults = panel.fieldConfig.props.defaults.props;
-  assert.ok(defaults.custom.props.axisPlacement.values.includes('left'));
-  assert.ok(defaults.thresholds.props.steps.items.props.value);
-  assert.equal(defaults.thresholds.initial.mode, 'absolute');
+  const panel = root['grafana-echartscartesian-panel'].props!.panel.props!;
+  assert.ok(panel.options.props!.seriesType.values!.includes('Auto'));
+  const defaults = panel.fieldConfig.props!.defaults.props!;
+  assert.ok(defaults.custom.props!.axisPlacement.values!.includes('left'));
+  assert.ok(defaults.thresholds.props!.steps.items!.props!.value);
+  assert.partialDeepStrictEqual(defaults.thresholds.initial, { mode: 'absolute' });
 });
 
 test('Inspect exports retain metadata and query groups across unsorted time columns', () => {
-  const frame = (refId, times) => ({
-    schema: { refId, fields: [{ name: 'Time', type: 'time' }, { name: 'Load', type: 'number', labels: { host: 'db' } }] },
+  const frame = (refId: string, times: Array<number | null>) => ({
+    schema: {
+      refId,
+      fields: [
+        { name: 'Time', type: 'time' },
+        { name: 'Load', type: 'number', labels: { host: 'db' } },
+      ],
+    },
     data: { values: [times, times.map(() => 42)] },
   });
   const frames = [frame('B', [4000, null]), frame('A', [3000, 1000]), frame('B', [2000])];

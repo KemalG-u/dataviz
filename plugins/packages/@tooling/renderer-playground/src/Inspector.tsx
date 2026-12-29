@@ -1,10 +1,13 @@
+import type { Snapshot } from './data.ts';
+import type { GrafanaTheme2, FieldConfig } from '@grafana/data';
+type Row = [string, string, number, number | null];
 import { applyFieldOverrides, FieldType, toDataFrame } from '@grafana/data';
 import { TableNG } from '@grafana/table';
 import { useTheme2 } from '@grafana/ui';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-export function numericRows(data) {
-  const rows = [];
+export function numericRows(data: Snapshot) {
+  const rows: Row[] = [];
   for (const [refId, result] of Object.entries(data.results)) {
     for (const frame of result.frames ?? []) {
       frame.schema.fields.forEach((field, index) => {
@@ -24,8 +27,13 @@ export function numericRows(data) {
   return rows;
 }
 
-function tableFrame(rows, theme) {
-  const field = (name, type, index, config) => ({ name, type, values: rows.map((row) => row[index]), config });
+function tableFrame(rows: Row[], theme: GrafanaTheme2) {
+  const field = (name: string, type: FieldType, index: number, config?: FieldConfig) => ({
+    name,
+    type,
+    values: rows.map((row) => row[index]),
+    config,
+  });
   const [data] = applyFieldOverrides({
     data: [
       toDataFrame({
@@ -45,14 +53,14 @@ function tableFrame(rows, theme) {
   return data;
 }
 
-export function Inspector({ rows }) {
+export function Inspector({ rows }: { rows: Row[] }) {
   const theme = useTheme2();
   const data = useMemo(() => tableFrame(rows, theme), [rows, theme]);
-  const container = useRef(null);
-  const [size, setSize] = useState({});
+  const container = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ width: 0, height: 0 });
   useLayoutEffect(() => {
     const observer = new ResizeObserver(([entry]) => setSize(entry.contentRect));
-    observer.observe(container.current);
+    observer.observe(container.current!);
     return () => observer.disconnect();
   }, []);
   return (

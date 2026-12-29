@@ -4,9 +4,9 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import webpack from 'webpack';
 
-import { root } from './schema.mjs';
+import { root } from './schema.ts';
 
-const read = (path) => readFileSync(new URL(path, import.meta.url));
+const read = (path: string) => readFileSync(new URL(path, import.meta.url));
 
 // Reuse the sandbox's TableNG loaders, icon resolution and Monaco exclusion.
 const require = createRequire(import.meta.url);
@@ -24,9 +24,9 @@ const controlIcons = Object.fromEntries(
 );
 const harness = require('../../../@plugins/grafana-echarts/webpack.renderer-harness.config.ts').default();
 
-export async function build(path, local) {
+export async function build(path: string, local: boolean) {
   mkdirSync(path, { recursive: true });
-  await new Promise((resolve, reject) => {
+  await new Promise<void>((resolve, reject) => {
     webpack(
       {
         ...harness,
@@ -34,13 +34,13 @@ export async function build(path, local) {
           rules: [
             ...harness.module.rules,
             {
-              test: /\.jsx$/,
+              test: /\.tsx$/,
               exclude: /node_modules/,
               use: {
                 loader: 'swc-loader',
                 options: {
                   jsc: {
-                    parser: { syntax: 'ecmascript', jsx: true },
+                    parser: { syntax: 'typescript', tsx: true },
                     transform: { react: { runtime: 'automatic' } },
                   },
                 },
@@ -50,7 +50,7 @@ export async function build(path, local) {
         },
         mode: local ? 'development' : 'production',
         devtool: false,
-        entry: fileURLToPath(new URL('app.jsx', import.meta.url)),
+        entry: fileURLToPath(new URL('app.tsx', import.meta.url)),
         output: { ...harness.output, path, filename: 'app.js' },
         experiments: { outputModule: true },
         externalsType: 'module',
@@ -65,8 +65,8 @@ export async function build(path, local) {
         ],
       },
       (error, stats) => {
-        if (error || stats.hasErrors()) {
-          reject(error || new Error(stats.toString({ all: false, errors: true })));
+        if (error || !stats || stats.hasErrors()) {
+          reject(error || new Error(stats?.toString({ all: false, errors: true })));
         } else {
           resolve();
         }

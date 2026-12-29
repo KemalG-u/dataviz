@@ -1,7 +1,7 @@
 import { copyFileSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { build } from './build.mjs';
+import { build } from './build.ts';
 
 rmSync('dist', { recursive: true, force: true });
 await build(resolve('dist/playground'), false);

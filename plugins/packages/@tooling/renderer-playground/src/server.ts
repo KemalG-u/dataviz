@@ -4,12 +4,12 @@ import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { build } from './build.mjs';
+import { build } from './build.ts';
 
 const port = Number(process.env.PORT || 4176);
 const grafana = process.env.GRAFANA_URL || 'http://127.0.0.1:3010';
 const path = mkdtempSync(join(tmpdir(), 'renderer-playground-'));
-const assets = new Map();
+const assets = new Map<string, [string, Buffer]>();
 try {
   await build(path, true);
   for (const [file, type] of Object.entries({
@@ -26,7 +26,7 @@ try {
   rmSync(path, { recursive: true, force: true });
 }
 
-async function request(path, body) {
+async function request<T>(path: string, body?: unknown): Promise<T> {
   const res = await fetch(grafana + path, {
     signal: AbortSignal.timeout(6000),
     redirect: 'error',
@@ -38,7 +38,7 @@ async function request(path, body) {
   return res.json();
 }
 async function live() {
-  const ds = (await request('/api/datasources')).find(
+  const ds = (await request<Array<{ type: string; uid: string }>>('/api/datasources')).find(
     (d) => d.type === 'grafana-testdata-datasource' || d.type === 'testdata'
   );
   if (!ds) {
@@ -55,13 +55,17 @@ async function live() {
     intervalMs: 30000,
     maxDataPoints: 120,
   }));
-  const { results } = await request('/api/ds/query', { from: String(from), to: String(to), queries });
+  const { results } = await request<{ results: unknown }>('/api/ds/query', {
+    from: String(from),
+    to: String(to),
+    queries,
+  });
   return { range: { from, to }, capturedAt: to, results };
 }
 http
   .createServer(async (req, res) => {
     if (
-      !['localhost:' + port, '127.0.0.1:' + port].includes(req.headers.host) ||
+      !['localhost:' + port, '127.0.0.1:' + port].includes(req.headers.host ?? '') ||
       req.method !== 'GET' ||
       req.headers['sec-fetch-site'] === 'cross-site'
     ) {
@@ -69,13 +73,13 @@ http
     }
     res.setHeader('Cache-Control', 'no-store');
     try {
-      const item = req.url === '/live' ? ['application/json', JSON.stringify(await live())] : assets.get(req.url);
+      const item = req.url === '/live' ? ['application/json', JSON.stringify(await live())] : assets.get(req.url ?? '');
       if (!item) {
         return res.writeHead(404).end();
       }
       res.writeHead(200, { 'Content-Type': item[0] + '; charset=utf-8' }).end(item[1]);
     } catch (e) {
-      res.writeHead(502).end(e.message);
+      res.writeHead(502).end(e instanceof Error ? e.message : String(e));
     }
   })
   .listen(port, '127.0.0.1', () => console.log('http://127.0.0.1:' + port));
