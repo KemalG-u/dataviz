@@ -52,7 +52,6 @@ async function buildEditor() {
                   },
                 },
               },
-              { test: /logo\.svg$/, type: 'asset/inline' },
             ],
           },
           mode: 'development',
@@ -84,6 +83,7 @@ async function buildEditor() {
 
 const assets = new Map([
   ['/', ['text/html', read('index.html')]],
+  ['/logo.svg', ['image/svg+xml', read('logo.svg')]],
   ['/style.css', ['text/css', read('style.css')]],
   [
     '/inter.woff2',

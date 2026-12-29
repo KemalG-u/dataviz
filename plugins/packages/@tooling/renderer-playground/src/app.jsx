@@ -22,7 +22,6 @@ import { Inspector, numericRows } from './Inspector.jsx';
 import { readData } from './data.mjs';
 import { createEditor } from './editor.mjs';
 import { cases, live, config, snapshot } from './examples.mjs';
-import logo from './logo.svg';
 
 // The editor and standalone renderer have separate Grafana UI icon caches.
 for (const [key, content] of Object.entries({ ...icons, ...CONTROL_ICONS })) {
@@ -328,7 +327,6 @@ function Playground() {
   const { background, text } = theme.colors;
   return (
     <ThemeContext.Provider value={theme}>
-      <link rel="icon" href={logo} />
       <div
         className="l-page"
         style={{
@@ -340,9 +338,9 @@ function Playground() {
         <header>
           <Stack justifyContent="space-between" alignItems="center" wrap="wrap">
             <Stack alignItems="center">
-              <img src={logo} width="34" height="34" alt="" />
+              <img src="./logo.svg" width="34" height="34" alt="" />
               <Text element="h1" variant="h4">
-                Viz spec playground
+                Grafana VizKit playground
               </Text>
               <Text color="secondary" variant="bodySmall">
                 v1 · Renderer {version}
