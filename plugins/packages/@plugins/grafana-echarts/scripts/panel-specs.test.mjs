@@ -8,8 +8,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { completeSpec } from './panel-specs.mjs';
-import { panelVersions } from './renderer-chart-options.mjs';
+import { completeSpec, panelSpecsFile, panelSpecsProblems, sampleValues } from './panel-specs.mjs';
+import { chartOptionsFile, panelVersions } from './renderer-chart-options.mjs';
 
 const require = createRequire(import.meta.url);
 // https://ajv.js.org/json-schema.html#draft-2020-12
@@ -62,6 +62,82 @@ describe('a complete spec', () => {
       specErrors(spec, { type: PIE }).map(({ instancePath, keyword }) => `${instancePath} ${keyword}`),
       ['/type const']
     );
+  });
+});
+
+describe('panel-specs.json', () => {
+  const chartOptions = chartOptionsFile();
+  const STAT = 'grafana-echartsstat-panel';
+  /** The problems of the file after `change`, which gets a copy. */
+  const problemsAfter = (change) => {
+    const file = structuredClone(panelSpecsFile());
+    change(file.panels);
+    return panelSpecsProblems(file, chartOptions);
+  };
+
+  test('has the complete spec of each panel, and obeys the contract', () => {
+    const { panels } = panelSpecsFile();
+    assert.deepEqual(Object.keys(panels).sort(), Object.keys(panelVersions()).sort());
+    assert.deepEqual(panels[STAT], completeSpec(STAT));
+    assert.deepEqual(panelSpecsProblems({ panels }, chartOptions), []);
+  });
+
+  for (const [name, change, problem] of [
+    ['a missing panel', (panels) => delete panels[STAT], /^panels: .*, expected .*grafana-echartsstat-panel/],
+    ['a panel that has no chart', (panels) => (panels['other-panel'] = panels[STAT]), /^panels: .*other-panel/],
+    [
+      'a spec that is not a JSON Schema',
+      (panels) => (panels[STAT].properties.options.type = 'objekt'),
+      /^grafana-echartsstat-panel: schema is invalid/,
+    ],
+    [
+      // ajv does not read a definition that nothing uses, but another validator can.
+      'a reference to no place in the spec',
+      (panels) => (panels[STAT].$defs.unused = { $ref: 'grafana-common.json#/$defs/none' }),
+      /^grafana-echartsstat-panel: grafana-common.json#\/\$defs\/none is not a place in the spec$/,
+    ],
+    [
+      'a reference to another file',
+      (panels) => delete panels[STAT].$defs['grafana-common.json'],
+      /^grafana-echartsstat-panel: grafana-common.json#.* is not a place in the spec$/,
+    ],
+    ['a spec that accepts no type', (panels) => delete panels[STAT].required, /: does not require type$/],
+    [
+      'a spec that accepts the type of another panel',
+      (panels) => (panels[STAT].properties.type = { enum: [STAT, 'stat'] }),
+      /: accepts a type that is not the panel ID$/,
+    ],
+    [
+      'a panel option with fewer values than chart-options.json',
+      (panels) => panels[STAT].properties.options.properties.colorMode.enum.pop(),
+      /^charts\.stat\.options colorMode: the spec does not accept "/,
+    ],
+    [
+      'a field option with a limit that chart-options.json does not have',
+      (panels) => (panels[STAT].$defs.fieldOptions.properties.min = { type: 'number', maximum: 10 }),
+      /^charts\.stat\.fieldConfig min: the spec does not accept 1000000$/,
+    ],
+  ]) {
+    test(`fails for ${name}`, () => {
+      const problems = problemsAfter(change);
+      assert.ok(problems.length > 0);
+      assert.match(problems[0], problem);
+    });
+  }
+
+  test('the values of the check are values of each schema in chart-options.json', () => {
+    const ajv = new Ajv2020({ strict: false });
+    for (const { options, fieldConfig } of Object.values(chartOptions.charts)) {
+      for (const { path, schema } of [...options, ...fieldConfig]) {
+        const values = sampleValues(schema);
+        assert.ok(values.length > 0, path);
+        values.forEach((value) => assert.ok(ajv.validate(schema, value), `${path} ${JSON.stringify(value)}`));
+      }
+    }
+  });
+
+  test('a schema that the check cannot read throws, so no option passes unchecked', () => {
+    assert.throws(() => sampleValues({ const: 1 }), /no values for the schema {"const":1}/);
   });
 });
 
