@@ -107,7 +107,7 @@ function Preview({ doc, data, loading, error }) {
   if (failure) label = state.state ? 'Last valid preview' : 'Cannot render';
   if (loading) label = 'Loading…';
   return (
-    <Panel>
+    <Panel flex={69} minHeight="260px">
       <Bar title="Preview">
         <Text role="status" color={message ? 'error' : 'success'} variant="bodySmall">
           {label}
@@ -123,14 +123,14 @@ function Preview({ doc, data, loading, error }) {
   );
 }
 
-function Panel({ children }) {
+function Panel({ children, ...layout }) {
   return (
     <Box
       element="section"
       display="flex"
       direction="column"
       minWidth={0}
-      minHeight={0}
+      {...layout}
       backgroundColor="primary"
       borderStyle="solid"
       borderColor="weak"
@@ -200,7 +200,7 @@ function Configuration({ idx, drafts, onChange, resetRef }) {
     }
   }
   return (
-    <Panel>
+    <Panel flex={{ xs: '0 0 auto', lg: 41 }} height={{ xs: '58vh', lg: 'auto' }} minHeight={0}>
       <Bar title="Panel configuration">
         <Stack>
           <Button size="sm" variant="secondary" onClick={format}>
@@ -280,13 +280,25 @@ function Example({ idx, select, drafts }) {
           </Button>
         </Stack>
       </nav>
-      <main className="l-workspace">
-        <div className="l-editor">
-          <Configuration idx={idx} drafts={drafts} onChange={setDoc} resetRef={reset} />
-        </div>
-        <aside className="l-results">
+      <Stack
+        role="main"
+        direction={{ xs: 'column', lg: 'row' }}
+        gap={2}
+        flex={{ xs: '0 0 auto', lg: '1 0 0' }}
+        minHeight={{ xs: 0, lg: '446px' }}
+      >
+        <Configuration idx={idx} drafts={drafts} onChange={setDoc} resetRef={reset} />
+        <Box
+          element="aside"
+          display="flex"
+          direction="column"
+          gap={2}
+          minWidth={0}
+          flex={{ xs: '0 0 auto', lg: 59 }}
+          height={{ xs: '710px', lg: 'auto' }}
+        >
           <Preview doc={doc} data={data} loading={loading} error={error} />
-          <Panel>
+          <Panel flex={31} minHeight="170px">
             <Bar title="Data frames">
               <Button
                 id="raw"
@@ -309,8 +321,8 @@ function Example({ idx, select, drafts }) {
               </>
             )}
           </Panel>
-        </aside>
-      </main>
+        </Box>
+      </Stack>
       {editing && <SnapshotModal data={data} onApply={apply} onDismiss={() => setEditing(false)} />}
     </>
   );
@@ -328,35 +340,36 @@ function Playground() {
   return (
     <ThemeContext.Provider value={theme}>
       <div
-        className="l-page"
         style={{
           colorScheme: mode,
           background: background.canvas,
           color: text.primary,
         }}
       >
-        <header>
-          <Stack justifyContent="space-between" alignItems="center" wrap="wrap">
-            <Stack alignItems="center">
-              <img src="./logo.svg" width="34" height="34" alt="" />
-              <Text element="h1" variant="h4">
-                Grafana VizKit playground
-              </Text>
-              <Text color="secondary" variant="bodySmall">
-                v1 · Renderer {version}
-              </Text>
+        <Box display="flex" direction="column" gap={2} padding={{ xs: 1, lg: 2 }} minHeight="100dvh">
+          <header>
+            <Stack justifyContent="space-between" alignItems="center" wrap="wrap">
+              <Stack alignItems="center">
+                <img src="./logo.svg" width="34" height="34" alt="" />
+                <Text element="h1" variant="h4">
+                  Grafana VizKit playground
+                </Text>
+                <Text color="secondary" variant="bodySmall">
+                  v1 · Renderer {version}
+                </Text>
+              </Stack>
+              <Stack alignItems="center">
+                <label htmlFor="theme">Light theme</label>
+                <Switch
+                  id="theme"
+                  value={mode === 'light'}
+                  onChange={() => setMode(mode === 'dark' ? 'light' : 'dark')}
+                />
+              </Stack>
             </Stack>
-            <Stack alignItems="center">
-              <label htmlFor="theme">Light theme</label>
-              <Switch
-                id="theme"
-                value={mode === 'light'}
-                onChange={() => setMode(mode === 'dark' ? 'light' : 'dark')}
-              />
-            </Stack>
-          </Stack>
-        </header>
-        <Example key={idx} idx={idx} select={select} drafts={drafts} />
+          </header>
+          <Example key={idx} idx={idx} select={select} drafts={drafts} />
+        </Box>
       </div>
     </ThemeContext.Provider>
   );
