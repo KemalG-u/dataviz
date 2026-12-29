@@ -27,6 +27,10 @@ export type Column = {
 	config: { unit?: string; min?: number; max?: number };
 	values: Values;
 };
+const readinessDefaults = {
+	mappings: [{ type: 'value', options: { Ready: { color: 'green' }, Draining: { color: 'orange' } } }],
+};
+
 export const cases: Example[] = [
 	{
 		group: 'Line',
@@ -175,8 +179,15 @@ export const cases: Example[] = [
 		label: 'Deployments',
 		description: 'Ready and draining periods by service',
 		kind: 'stateTimeline',
+		defaults: readinessDefaults,
 	},
-	{ group: 'Status history', label: 'Health checks', description: 'Readiness at each sample', kind: 'statusHistory' },
+	{
+		group: 'Status history',
+		label: 'Health checks',
+		description: 'Readiness at each sample',
+		kind: 'statusHistory',
+		defaults: readinessDefaults,
+	},
 	...indicators,
 	...studies,
 	{
