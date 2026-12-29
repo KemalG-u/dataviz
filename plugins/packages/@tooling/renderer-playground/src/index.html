@@ -63,7 +63,7 @@
       </section>
       <section class="inspect">
         <div class="bar">
-          <b>Data frames</b><small id="summary"></small><span class="spacer"></span><button id="raw">Edit data</button>
+          <b>Data frames</b><small id="summary"></small><span class="spacer"></span><button id="raw">Edit or paste data</button>
         </div>
         <div id="info"></div>
         <div id="table"></div>
@@ -72,6 +72,7 @@
   </main>
   <dialog>
     <div class="bar"><b>Query snapshot</b><span class="spacer"></span><button id="close">Close</button></div>
+    <label for="data">Edit the snapshot or replace it with JSON from Grafana’s <b>Inspect → JSON → DataFrame JSON (from Query)</b>.</label>
     <textarea id="data" spellcheck="false" aria-label="Data JSON"></textarea>
     <div class="bar">
       <span id="dataError" role="alert"></span><span class="spacer"></span><button id="apply">Apply data</button>

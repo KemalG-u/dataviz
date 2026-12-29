@@ -9,6 +9,7 @@ import { oneDark } from '@codemirror/theme-one-dark';
 import { format, getLocation, findNodeAtLocation, parseTree } from 'jsonc-parser';
 import { render, version } from '@grafana/viz-renderer/standalone';
 
+import { readData } from './data.mjs';
 import { createInspector } from './inspector.mjs';
 import { cases, live, config, snapshot } from './examples.mjs';
 
@@ -172,7 +173,7 @@ function draw() {
   try {
     const draft = JSON.parse(editor.state.doc.toString());
     if (draft?.specVersion !== 1 || !draft.panel?.type || 'data' in draft) {
-      throw Error('Use specVersion 1 and panel.type. Edit query results in Edit data.');
+      throw Error('Use specVersion 1 and panel.type. Edit query results in Edit or paste data.');
     }
     const spec = { ...draft, data: context, theme };
     invalidDraft = false;
@@ -221,7 +222,8 @@ function replace(doc) {
   });
 }
 const inspector = createInspector($('table'));
-function inspect(data) {
+let source;
+function inspect(data, label = source) {
   const rows = [];
   for (const [refId, result] of Object.entries(data.results)) {
     for (const frame of result.frames ?? []) {
@@ -242,12 +244,13 @@ function inspect(data) {
   $('summary').textContent = rows.length + ' numeric fields';
   const time = (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   $('info').textContent =
-    (idx === live ? 'Grafana TestData · Random walk' : 'Local fixture') +
+    label +
     '   /   ' +
     time(data.range.from) +
     ' – ' +
     time(data.range.to);
   inspector.update(rows, theme);
+  source = label;
 }
 async function load(change = false) {
   const id = ++generation;
@@ -280,7 +283,7 @@ async function load(change = false) {
     if (id !== generation) {
       return;
     }
-    inspect(next);
+    inspect(next, idx === live ? 'Grafana TestData · Random walk' : 'Local fixture');
     context = next;
     loading = false;
     draw();
@@ -333,21 +336,13 @@ $('raw').onclick = () => {
   $('data').value = pretty(context);
   $('dataError').textContent = '';
   document.querySelector('dialog').showModal();
+  $('data').select();
 };
 $('apply').onclick = () => {
   try {
-    const next = JSON.parse($('data').value);
-    if (
-      !Number.isFinite(next?.range?.from) ||
-      !Number.isFinite(next.range.to) ||
-      !Number.isFinite(next.capturedAt) ||
-      !next.results ||
-      typeof next.results !== 'object' ||
-      Array.isArray(next.results)
-    ) {
-      throw Error('Supply range.from, range.to, capturedAt and results.');
-    }
-    inspect(next);
+    const input = JSON.parse($('data').value);
+    const next = readData(input, context.range);
+    inspect(next, next === input ? 'Edited snapshot' : 'Imported frames');
     context = next;
     document.querySelector('dialog').close();
     draw();

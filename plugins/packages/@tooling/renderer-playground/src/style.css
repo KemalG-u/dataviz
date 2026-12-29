@@ -220,7 +220,11 @@ dialog {
 dialog::backdrop {
   background: #0009;
 }
+dialog label {
+  padding: 12px 15px;
+}
 #dataError {
+  overflow-wrap: anywhere;
   color: light-dark(#932800, #ffc0ac);
 }
 #data {
