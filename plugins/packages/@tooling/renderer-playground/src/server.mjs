@@ -20,7 +20,7 @@ require('ts-node').register({
   skipProject: true,
   compilerOptions: { module: 'commonjs', target: 'es2022', esModuleInterop: true },
 });
-const harness = require('../../webpack.renderer-harness.config.ts').default();
+const harness = require('../../../@plugins/grafana-echarts/webpack.renderer-harness.config.ts').default();
 
 async function buildEditor() {
   const path = mkdtempSync(join(tmpdir(), 'renderer-playground-'));
@@ -63,7 +63,7 @@ const assets = new Map([
       readFileSync(new URL(import.meta.resolve('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2'))),
     ],
   ],
-  ['/standalone.js', ['text/javascript', read('../../dist-renderer-npm/standalone.js')]],
+  ['/standalone.js', ['text/javascript', read(import.meta.resolve('@grafana/viz-renderer/standalone'))]],
   ['/app.js', ['text/javascript', await buildEditor()]],
 ]);
 

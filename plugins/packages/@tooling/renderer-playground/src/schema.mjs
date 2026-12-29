@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs';
 
-const directory = new URL('../../src/spec/', import.meta.url);
+const directory = new URL('../../../@plugins/grafana-echarts/src/spec/', import.meta.url);
 const read = (file) => JSON.parse(readFileSync(new URL(file, directory), 'utf8'));
 const common = read('grafana-common.json');
 const specs = readdirSync(directory)

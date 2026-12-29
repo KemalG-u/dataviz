@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import Ajv from 'ajv/dist/2020.js';
 import schema from '@grafana/viz-contract/schemas/viz-spec.schema.json' with { type: 'json' };
-import { cases, config, live, snapshot } from './renderer-playground/examples.mjs';
-import { root } from './renderer-playground/schema.mjs';
+import { cases, config, live, snapshot } from './src/examples.mjs';
+import { root } from './src/schema.mjs';
 
 test('every offline playground example produces a v1 renderer input', () => {
   const validate = new Ajv({ strict: false, validateFormats: false }).compile(schema);

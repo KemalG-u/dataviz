@@ -93,7 +93,7 @@ Refresh and time-range requests are displayed and acknowledged; fixture data doe
 
 ## Panel playground
 
-Run `pnpm playground` from `plugins/`. Open <http://127.0.0.1:4176>. The command builds the npm package and serves the standalone entry on loopback. Restart it after changing the source.
+Run `pnpm playground` from `plugins/`. Open <http://127.0.0.1:4176>. The private `@tooling/renderer-playground` package builds and unpacks the local npm tarball, then serves the standalone entry on loopback. It imports the standalone entry and icons through package exports. Editor hints still use the generated panel specs in the ECharts source tree. Restart it after changing the source.
 
 Choose an example. Change `panel.options.seriesType` from `line` to `bar` in Service traffic. Press Ctrl+Space for suggestions and Tab to accept one. The editor uses the generated panel specs in `src/spec/` for hints. **Copy** copies the panel configuration and `specVersion`. Each example keeps its draft until you reload the page or reset the example.
 

@@ -4,7 +4,7 @@ import { ThemeContext } from '@grafana/ui';
 import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { cacheStore } from 'react-inlinesvg';
-import icons from '../../dist-renderer-npm/icons.json';
+import icons from '@grafana/viz-renderer/icons.json';
 
 // The editor and standalone renderer have separate Grafana UI icon caches.
 for (const [key, content] of Object.entries(icons)) {
