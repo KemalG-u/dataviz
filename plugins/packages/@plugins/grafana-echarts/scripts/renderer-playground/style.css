@@ -202,6 +202,8 @@ footer {
   padding: 9px 15px;
 }
 #table {
+  /* TableNG adds 7px inside its frame. Match the 15px inset of the heading. */
+  margin-inline: 8px;
   flex: 1;
   min-height: 0;
   overflow: hidden;
