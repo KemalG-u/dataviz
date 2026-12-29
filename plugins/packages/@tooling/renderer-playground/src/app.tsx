@@ -107,26 +107,42 @@ function Preview({ doc, data, loading, error }: { doc: string; data?: Snapshot; 
     colors: { mode },
   } = useTheme2();
   const [state, setState] = useState<RenderState>();
+  const [renderMs, setRenderMs] = useState<number>();
   const [problem, setProblem] = useState('');
   useLayoutEffect(() => () => handle.current?.destroy(), []);
   useEffect(() => {
-    if (!data || loading) return;
+    const element = chart.current;
+    if (!element || !data || loading) return;
+    let observer: MutationObserver | undefined;
     try {
       const draft = JSON.parse(doc);
       if (draft?.specVersion !== 1 || !draft.panel?.type || 'data' in draft) {
         throw Error('Use specVersion 1 and panel.type. Edit query results in Edit or paste data.');
       }
       const spec = { ...draft, data, theme: mode };
+      // onState skips consecutive ready states. The renderer writes data-viz-state on every draw.
+      setRenderMs(undefined);
+      observer = new MutationObserver(() => {
+        const status = element.dataset.vizState;
+        if (status === 'rendering') return;
+        observer?.disconnect();
+        if (status === 'ready') setRenderMs(performance.now() - start);
+      });
+      observer.observe(element, { attributes: true, attributeFilter: ['data-viz-state'] });
+      const start = performance.now();
       if (handle.current) handle.current.update(spec);
-      else handle.current = render(chart.current!, spec, { onState: setState });
+      else handle.current = render(element, spec, { onState: setState });
       setProblem('');
     } catch (e) {
+      observer?.disconnect();
       setProblem(e instanceof Error ? e.message : String(e));
     }
+    return () => observer?.disconnect();
   }, [doc, data, mode, loading]);
   const failure = error || problem;
   const message = failure || state?.error?.message;
-  const labels = { ready: '● Ready', 'no-data': 'No data', error: 'Error' };
+  const ready = renderMs === undefined ? 'Rendering…' : `Rendered in ${renderMs.toFixed(1)} ms`;
+  const labels = { ready, 'no-data': 'No data', error: 'Error' };
   let label = state ? labels[state.state] : 'Rendering…';
   if (failure) label = state ? 'Last valid preview' : 'Cannot render';
   if (loading) label = 'Loading…';
