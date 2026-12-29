@@ -97,7 +97,9 @@ Run `pnpm playground` from `plugins/`. Open <http://127.0.0.1:4176>. The private
 
 Choose an example. Change `panel.options.seriesType` from `line` to `bar` in Service traffic. Press Ctrl+Space for suggestions and Tab to accept one. The editor uses the generated panel specs in `src/spec/` for hints. **Copy** copies the panel configuration and `specVersion`. Each example keeps its draft until you reload the page or reset the example.
 
-Use **Edit data** to change the JSON query snapshot. **Refresh data** replaces the snapshot and keeps the panel configuration. The playground passes both parts and the selected theme to the existing v1 renderer.
+In Grafana, open **Inspect → JSON → DataFrame JSON (from Query)** and copy the JSON. Choose **Edit or paste data** in the playground, paste over the selected snapshot and click **Apply data**. You can paste the entire array or one frame. The playground groups frames by query refId (default A) and uses the time fields for the range. A single timestamp gets a minute around it. Without timestamps the current range stays in place. You can also edit the full query snapshot.
+
+**Refresh data** replaces the snapshot and keeps the panel configuration. The playground passes both parts and the selected theme to the existing v1 renderer.
 
 The 31 local examples run offline. **Grafana · TestData** runs a fixed random walk query against a local Grafana instance at `http://127.0.0.1:3010`. It needs a TestData datasource and anonymous query access. Set `GRAFANA_URL` to change the instance or `PORT` to change the playground port.
 

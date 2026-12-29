@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import Ajv from 'ajv/dist/2020.js';
 import schema from '@grafana/viz-contract/schemas/viz-spec.schema.json' with { type: 'json' };
+import { readData } from './src/data.mjs';
 import { cases, config, live, snapshot } from './src/examples.mjs';
 import { root } from './src/schema.mjs';
 
@@ -30,4 +31,30 @@ test('editor hints include panel options and shared field definitions', () => {
   assert.ok(defaults.custom.props.axisPlacement.values.includes('left'));
   assert.ok(defaults.thresholds.props.steps.items.props.value);
   assert.equal(defaults.thresholds.initial.mode, 'absolute');
+});
+
+test('Inspect exports retain metadata and query groups across unsorted time columns', () => {
+  const frame = (refId, times) => ({
+    schema: { refId, fields: [{ name: 'Time', type: 'time' }, { name: 'Load', type: 'number', labels: { host: 'db' } }] },
+    data: { values: [times, times.map(() => 42)] },
+  });
+  const frames = [frame('B', [4000, null]), frame('A', [3000, 1000]), frame('B', [2000])];
+  const data = readData(frames);
+  assert.deepEqual(data.range, { from: 1000, to: 4000 });
+  assert.deepEqual(data.results.B.frames, [frames[0], frames[2]]);
+  assert.deepEqual(data.results.A.frames, [frames[1]]);
+  const validate = new Ajv({ strict: false, validateFormats: false }).compile(schema);
+  assert.ok(validate({ ...config(0), data, theme: 'dark' }), JSON.stringify(validate.errors));
+  assert.equal(readData(data), data);
+  assert.deepEqual(readData(frames[2]).range, { from: -28000, to: 32000 });
+});
+
+test('a single untimed frame uses the current range and rejects mismatched columns', () => {
+  const range = { from: 1, to: 2 };
+  const frame = { schema: { fields: [{ name: 'Value', type: 'number' }] }, data: { values: [[42]] } };
+  const data = readData(frame, range);
+  assert.deepEqual(data.range, range);
+  assert.deepEqual(data.results.A.frames, [frame]);
+  assert.throws(() => readData({ ...frame, data: { values: [] } }), /column/);
+  assert.throws(() => readData({ series: [] }), /DataFrame JSON/);
 });
