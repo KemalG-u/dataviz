@@ -1,4 +1,7 @@
-export const cases = [
+type Example = [label: string, unit: string, names: string[], kind?: keyof typeof panels];
+type Values = Array<number | string | null>;
+type Column = { name: string; type: string; config: { unit?: string; min?: number; max?: number }; values: Values };
+export const cases: Example[] = [
   ['Service traffic', 'reqps', ['Search', 'Catalog', 'Checkout']],
   ['Latency spike', 'ms', ['p50', 'p95', 'p99']],
   ['CPU saturation', 'percent', ['Worker 01', 'Worker 02', 'Worker 03', 'Worker 04']],
@@ -72,16 +75,16 @@ export const panels = {
   statusHistory: { type: 'grafana-echartsstatushistory-panel', options: {} },
 };
 
-export function config(i) {
+export function config(i: number) {
   return { specVersion: 1, panel: structuredClone(panels[cases[i][3] ?? 'line']) };
 }
 
-export function snapshot(i) {
+export function snapshot(i: number) {
   const to = Date.now(),
     from = to - 3600000;
   const ticks = Array.from({ length: 121 }, (_, n) => from + n * 30000);
-  const fields = [{ name: 'Time', type: 'time', config: {}, values: ticks }];
-  const [, unit, names, kind] = cases[i];
+  const fields: Column[] = [{ name: 'Time', type: 'time', config: {}, values: ticks }];
+  const [, unit, names, kind = 'line'] = cases[i];
   names.forEach((name, j) => {
     const values = ticks.map((_, n) => {
       const wave = Math.sin(n / 7 + j * 1.6),
@@ -103,8 +106,8 @@ export function snapshot(i) {
     });
     fields.push({ name, type: 'number', config: {}, values });
   });
-  const column = (name, values, type = 'number') => ({ name, type, config: {}, values });
-  const labels = (name, values) => column(name, values, 'string');
+  const column = (name: string, values: Values, type = 'number') => ({ name, type, config: {}, values });
+  const labels = (name: string, values: Values) => column(name, values, 'string');
   if (['pie', 'donut', 'funnel'].includes(kind)) {
     fields.splice(
       0,
@@ -186,7 +189,7 @@ export function snapshot(i) {
     fields.splice(0, fields.length, column('Latency', values));
   } else if (kind === 'candlestick') {
     const times = ticks.filter((_, n) => n % 2 === 0);
-    const price = (n) => 116 + Math.sin(n / 5) * 5 + Math.cos(n * 1.7) * 1.6 + n * 0.16;
+    const price = (n: number) => 116 + Math.sin(n / 5) * 5 + Math.cos(n * 1.7) * 1.6 + n * 0.16;
     const open = times.map((_, n) => price(n - 1)),
       close = times.map((_, n) => price(n));
     fields.splice(

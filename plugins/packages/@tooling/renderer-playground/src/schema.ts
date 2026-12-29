@@ -1,14 +1,36 @@
 import { readFileSync, readdirSync } from 'node:fs';
 
+interface Schema {
+  $ref?: string;
+  type?: string | string[];
+  description?: string;
+  default?: unknown;
+  enum?: unknown[];
+  items?: Schema;
+  properties?: Record<string, Schema>;
+}
+interface Document extends Schema {
+  $defs: Record<string, Schema>;
+  properties: Record<string, Schema> & { type: { const: string } };
+}
+export interface Hint {
+  type?: string;
+  description?: string;
+  initial?: unknown;
+  values?: unknown[];
+  items?: Hint;
+  props?: Record<string, Hint>;
+}
+
 const directory = new URL('../../../@plugins/grafana-echarts/src/spec/', import.meta.url);
-const read = (file) => JSON.parse(readFileSync(new URL(file, directory), 'utf8'));
+const read = (file: string): Document => JSON.parse(readFileSync(new URL(file, directory), 'utf8'));
 const common = read('grafana-common.json');
 const specs = readdirSync(directory)
   .filter((file) => file.endsWith('-panel.json'))
   .map(read);
 const types = specs.map((spec) => spec.properties.type.const);
 
-function hints(schema, document) {
+function hints(schema: Schema, document: Document): Hint {
   if (schema.$ref) {
     const [file, name] = schema.$ref.split('#/$defs/');
     const source = file ? common : document;
@@ -27,9 +49,10 @@ function hints(schema, document) {
   };
 }
 
-export const root = {};
+export const root: Record<string, Hint> = {};
 for (const spec of specs) {
   const panel = hints(spec, spec);
+  if (!panel.props?.fieldConfig) throw Error('Missing fieldConfig in ' + spec.properties.type.const);
   panel.props.type = { values: types };
   panel.props.title = { type: 'string' };
   panel.props.fieldConfig.initial = { defaults: {}, overrides: [] };

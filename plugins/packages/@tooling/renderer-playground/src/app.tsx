@@ -1,3 +1,6 @@
+import type { ComponentProps, ReactNode, RefObject } from 'react';
+import type { RenderHandle, RenderState } from '@grafana/viz-renderer/standalone';
+import type { Snapshot } from './data.ts';
 import { getThemeById } from '@grafana/data';
 import {
   Box,
@@ -18,10 +21,10 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { cacheStore } from 'react-inlinesvg';
 
-import { Inspector, numericRows } from './Inspector.jsx';
-import { readData } from './data.mjs';
-import { createEditor } from './editor.mjs';
-import { cases, live, config, snapshot } from './examples.mjs';
+import { Inspector, numericRows } from './Inspector.tsx';
+import { readData } from './data.ts';
+import { createEditor } from './editor.ts';
+import { cases, live, config, snapshot } from './examples.ts';
 
 // The editor and standalone renderer have separate Grafana UI icon caches.
 for (const [key, content] of Object.entries({ ...icons, ...CONTROL_ICONS })) {
@@ -29,20 +32,30 @@ for (const [key, content] of Object.entries({ ...icons, ...CONTROL_ICONS })) {
 }
 
 const options = cases.map(([label], value) => ({ label, value }));
-const pretty = (value) => JSON.stringify(value, null, 2);
-const time = (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+type Drafts = Map<number, string>;
+const pretty = (value: unknown) => JSON.stringify(value, null, 2);
+const time = (t: number) =>
+  new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
-function SnapshotModal({ data, onApply, onDismiss }) {
-  const input = useRef(null);
+function SnapshotModal({
+  data,
+  onApply,
+  onDismiss,
+}: {
+  data: Snapshot;
+  onApply: (data: Snapshot, source: string) => void;
+  onDismiss: () => void;
+}) {
+  const input = useRef<HTMLTextAreaElement>(null);
   const [error, setError] = useState('');
   function apply() {
     try {
-      const value = JSON.parse(input.current.value);
+      const value = JSON.parse(input.current!.value);
       const next = readData(value, data.range);
       onApply(next, next === value ? 'Edited snapshot' : 'Imported frames');
       onDismiss();
     } catch (e) {
-      setError(e.message);
+      setError(e instanceof Error ? e.message : String(e));
     }
   }
   return (
@@ -76,13 +89,13 @@ function SnapshotModal({ data, onApply, onDismiss }) {
   );
 }
 
-function Preview({ doc, data, loading, error }) {
-  const chart = useRef(null);
-  const handle = useRef(null);
+function Preview({ doc, data, loading, error }: { doc: string; data?: Snapshot; loading: boolean; error: string }) {
+  const chart = useRef<HTMLDivElement>(null);
+  const handle = useRef<RenderHandle>(null);
   const {
     colors: { mode },
   } = useTheme2();
-  const [state, setState] = useState({});
+  const [state, setState] = useState<RenderState>();
   const [problem, setProblem] = useState('');
   useLayoutEffect(() => () => handle.current?.destroy(), []);
   useEffect(() => {
@@ -94,17 +107,17 @@ function Preview({ doc, data, loading, error }) {
       }
       const spec = { ...draft, data, theme: mode };
       if (handle.current) handle.current.update(spec);
-      else handle.current = render(chart.current, spec, { onState: setState });
+      else handle.current = render(chart.current!, spec, { onState: setState });
       setProblem('');
     } catch (e) {
-      setProblem(e.message);
+      setProblem(e instanceof Error ? e.message : String(e));
     }
   }, [doc, data, mode, loading]);
   const failure = error || problem;
-  const message = failure || state.error?.message;
+  const message = failure || state?.error?.message;
   const labels = { ready: '● Ready', 'no-data': 'No data', error: 'Error' };
-  let label = labels[state.state] ?? 'Rendering…';
-  if (failure) label = state.state ? 'Last valid preview' : 'Cannot render';
+  let label = state ? labels[state.state] : 'Rendering…';
+  if (failure) label = state ? 'Last valid preview' : 'Cannot render';
   if (loading) label = 'Loading…';
   return (
     <Panel flex={69} minHeight="260px">
@@ -123,7 +136,10 @@ function Preview({ doc, data, loading, error }) {
   );
 }
 
-function Panel({ children, ...layout }) {
+function Panel({
+  children,
+  ...layout
+}: Pick<ComponentProps<typeof Box>, 'children' | 'flex' | 'minHeight' | 'height'>) {
   return (
     <Box
       element="section"
@@ -141,7 +157,7 @@ function Panel({ children, ...layout }) {
   );
 }
 
-function Bar({ title, children }) {
+function Bar({ title, children }: { title: string; children: ReactNode }) {
   return (
     <Box padding={1}>
       <Stack alignItems="center" wrap="wrap" justifyContent="space-between">
@@ -152,16 +168,26 @@ function Bar({ title, children }) {
   );
 }
 
-function Configuration({ idx, drafts, onChange, resetRef }) {
-  const container = useRef(null);
-  const editor = useRef(null);
+function Configuration({
+  idx,
+  drafts,
+  onChange,
+  resetRef,
+}: {
+  idx: number;
+  drafts: Drafts;
+  onChange: (doc: string) => void;
+  resetRef: RefObject<() => void>;
+}) {
+  const container = useRef<HTMLDivElement>(null);
+  const editor = useRef<ReturnType<typeof createEditor>>(null);
   const theme = useTheme2();
   const [cursor, setCursor] = useState('Ln 1 · Col 1');
   const [feedback, setFeedback] = useState('');
   useLayoutEffect(() => {
-    let timer;
+    let timer: ReturnType<typeof setTimeout>;
     const view = createEditor(
-      container.current,
+      container.current!,
       idx,
       drafts.get(idx) ?? pretty(config(idx)),
       (text) => {
@@ -178,7 +204,7 @@ function Configuration({ idx, drafts, onChange, resetRef }) {
       view.destroy();
     };
   }, [idx, drafts, onChange, resetRef]);
-  useLayoutEffect(() => editor.current.setTheme(theme), [theme]);
+  useLayoutEffect(() => editor.current!.setTheme(theme), [theme]);
   useEffect(() => {
     if (!feedback) return;
     const timer = setTimeout(() => setFeedback(''), 1500);
@@ -186,14 +212,14 @@ function Configuration({ idx, drafts, onChange, resetRef }) {
   }, [feedback]);
   function format() {
     try {
-      editor.current.replace(pretty(JSON.parse(editor.current.text())));
+      editor.current!.replace(pretty(JSON.parse(editor.current!.text())));
     } catch {
       setFeedback('Invalid JSON');
     }
   }
   async function copy() {
     try {
-      await navigator.clipboard.writeText(editor.current.text());
+      await navigator.clipboard.writeText(editor.current!.text());
       setFeedback('Copied');
     } catch {
       setFeedback('Copy failed');
@@ -226,7 +252,7 @@ function Configuration({ idx, drafts, onChange, resetRef }) {
   );
 }
 
-async function loadExample(idx, signal) {
+async function loadExample(idx: number, signal: AbortSignal): Promise<Snapshot> {
   if (idx === live) {
     const res = await fetch('/live', { signal });
     if (!res.ok) throw Error((await res.text()) + '. Check local Grafana or choose a local fixture.');
@@ -235,15 +261,16 @@ async function loadExample(idx, signal) {
   return snapshot(idx);
 }
 
-function Example({ idx, select, drafts }) {
-  const reset = useRef(null);
+function Example({ idx, select, drafts }: { idx: number; select: (idx: number) => void; drafts: Drafts }) {
+  const reset = useRef<() => void>(() => {});
   const [doc, setDoc] = useState(() => drafts.get(idx) ?? pretty(config(idx)));
   const [editing, setEditing] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [{ data, rows, source }, setSnapshot] = useState({});
-  function apply(data, source) {
+  const [current, setSnapshot] = useState<{ data: Snapshot; rows: ReturnType<typeof numericRows>; source: string }>();
+  const data = current?.data;
+  function apply(data: Snapshot, source: string) {
     setSnapshot({ data, source, rows: numericRows(data) });
     setError('');
   }
@@ -257,7 +284,7 @@ function Example({ idx, select, drafts }) {
         if (!signal.aborted) apply(next, idx === live ? 'Grafana TestData · Random walk' : 'Local fixture');
       })
       .catch((e) => {
-        if (!signal.aborted) setError(e.message);
+        if (!signal.aborted) setError(e instanceof Error ? e.message : String(e));
       })
       .finally(() => {
         if (!signal.aborted) setLoading(false);
@@ -310,20 +337,21 @@ function Example({ idx, select, drafts }) {
                 Edit or paste data
               </Button>
             </Bar>
-            {data && (
+            {current && (
               <>
                 <Box paddingX={1}>
                   <Text variant="bodySmall" color="secondary">
-                    {rows.length} numeric fields · {source} / {time(data.range.from)} – {time(data.range.to)}
+                    {current.rows.length} numeric fields · {current.source} / {time(current.data.range.from)} –{' '}
+                    {time(current.data.range.to)}
                   </Text>
                 </Box>
-                <Inspector rows={rows} />
+                <Inspector rows={current.rows} />
               </>
             )}
           </Panel>
         </Box>
       </Stack>
-      {editing && <SnapshotModal data={data} onApply={apply} onDismiss={() => setEditing(false)} />}
+      {editing && data && <SnapshotModal data={data} onApply={apply} onDismiss={() => setEditing(false)} />}
     </>
   );
 }
@@ -331,7 +359,7 @@ function Example({ idx, select, drafts }) {
 function Playground() {
   const [mode, setMode] = useState('dark');
   const [idx, select] = useState(0);
-  const [drafts] = useState(() => new Map());
+  const [drafts] = useState(() => new Map<number, string>());
   const theme = useMemo(() => {
     const base = getThemeById(`visual_refresh_${mode}`);
     return { ...base, flags: { ...base.flags, visualDesignRefresh: true } };
@@ -377,7 +405,7 @@ function Playground() {
 
 // Load before the first canvas measurement.
 await Promise.allSettled([400, 500, 600].map((weight) => document.fonts.load(weight + ' 14px Inter')));
-const root = createRoot(document.getElementById('root'));
+const root = createRoot(document.getElementById('root')!);
 root.render(<Playground />);
 window.addEventListener('pagehide', (e) => {
   if (!e.persisted) root.unmount();

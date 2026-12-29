@@ -7,11 +7,11 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import webpack from 'webpack';
 
-import { root } from './schema.mjs';
+import { root } from './schema.ts';
 
 const port = Number(process.env.PORT || 4176);
 const grafana = process.env.GRAFANA_URL || 'http://127.0.0.1:3010';
-const read = (path) => readFileSync(new URL(path, import.meta.url));
+const read = (path: string) => readFileSync(new URL(path, import.meta.url));
 
 // Reuse the sandbox's TableNG loaders, icon resolution and Monaco exclusion.
 const require = createRequire(import.meta.url);
@@ -32,7 +32,7 @@ const harness = require('../../../@plugins/grafana-echarts/webpack.renderer-harn
 async function buildEditor() {
   const path = mkdtempSync(join(tmpdir(), 'renderer-playground-'));
   try {
-    await new Promise((resolve, reject) => {
+    await new Promise<void>((resolve, reject) => {
       webpack(
         {
           ...harness,
@@ -40,13 +40,13 @@ async function buildEditor() {
             rules: [
               ...harness.module.rules,
               {
-                test: /\.jsx$/,
+                test: /\.tsx$/,
                 exclude: /node_modules/,
                 use: {
                   loader: 'swc-loader',
                   options: {
                     jsc: {
-                      parser: { syntax: 'ecmascript', jsx: true },
+                      parser: { syntax: 'typescript', tsx: true },
                       transform: { react: { runtime: 'automatic' } },
                     },
                   },
@@ -56,7 +56,7 @@ async function buildEditor() {
           },
           mode: 'development',
           devtool: false,
-          entry: fileURLToPath(new URL('app.jsx', import.meta.url)),
+          entry: fileURLToPath(new URL('app.tsx', import.meta.url)),
           output: { ...harness.output, path, filename: 'app.js' },
           experiments: { outputModule: true },
           externalsType: 'module',
@@ -67,8 +67,8 @@ async function buildEditor() {
           ],
         },
         (error, stats) => {
-          if (error || stats.hasErrors()) {
-            reject(error || new Error(stats.toString({ all: false, errors: true })));
+          if (error || !stats || stats.hasErrors()) {
+            reject(error || new Error(stats?.toString({ all: false, errors: true })));
           } else {
             resolve();
           }
@@ -81,7 +81,7 @@ async function buildEditor() {
   }
 }
 
-const assets = new Map([
+const assets = new Map<string, [string, Buffer]>([
   ['/', ['text/html', read('index.html')]],
   ['/logo.svg', ['image/svg+xml', read('logo.svg')]],
   ['/style.css', ['text/css', read('style.css')]],
@@ -96,7 +96,7 @@ const assets = new Map([
   ['/app.js', ['text/javascript', await buildEditor()]],
 ]);
 
-async function request(path, body) {
+async function request<T>(path: string, body?: unknown): Promise<T> {
   const res = await fetch(grafana + path, {
     signal: AbortSignal.timeout(6000),
     redirect: 'error',
@@ -108,7 +108,7 @@ async function request(path, body) {
   return res.json();
 }
 async function live() {
-  const ds = (await request('/api/datasources')).find(
+  const ds = (await request<Array<{ type: string; uid: string }>>('/api/datasources')).find(
     (d) => d.type === 'grafana-testdata-datasource' || d.type === 'testdata'
   );
   if (!ds) {
@@ -125,13 +125,17 @@ async function live() {
     intervalMs: 30000,
     maxDataPoints: 120,
   }));
-  const { results } = await request('/api/ds/query', { from: String(from), to: String(to), queries });
+  const { results } = await request<{ results: unknown }>('/api/ds/query', {
+    from: String(from),
+    to: String(to),
+    queries,
+  });
   return { range: { from, to }, capturedAt: to, results };
 }
 http
   .createServer(async (req, res) => {
     if (
-      !['localhost:' + port, '127.0.0.1:' + port].includes(req.headers.host) ||
+      !['localhost:' + port, '127.0.0.1:' + port].includes(req.headers.host ?? '') ||
       req.method !== 'GET' ||
       req.headers['sec-fetch-site'] === 'cross-site'
     ) {
@@ -139,13 +143,13 @@ http
     }
     res.setHeader('Cache-Control', 'no-store');
     try {
-      const item = req.url === '/live' ? ['application/json', JSON.stringify(await live())] : assets.get(req.url);
+      const item = req.url === '/live' ? ['application/json', JSON.stringify(await live())] : assets.get(req.url ?? '');
       if (!item) {
         return res.writeHead(404).end();
       }
       res.writeHead(200, { 'Content-Type': item[0] + '; charset=utf-8' }).end(item[1]);
     } catch (e) {
-      res.writeHead(502).end(e.message);
+      res.writeHead(502).end(e instanceof Error ? e.message : String(e));
     }
   })
   .listen(port, '127.0.0.1', () => console.log('http://127.0.0.1:' + port));
