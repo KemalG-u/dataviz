@@ -25,24 +25,20 @@ import { cacheStore } from 'react-inlinesvg';
 import { Inspector, numericRows } from './Inspector.tsx';
 import { readData } from './data.ts';
 import { createEditor } from './editor.ts';
-import { cases, live, config, snapshot } from './examples.ts';
+import { cases, config, snapshot } from './examples.ts';
 
 // The editor and standalone renderer have separate Grafana UI icon caches.
 for (const [key, content] of Object.entries({ ...icons, ...CONTROL_ICONS })) {
   cacheStore.set(`public/build/img/icons/${key}.svg`, { content, status: 'loaded' });
 }
 
-const options = (LOCAL ? cases : cases.slice(0, live)).map(({ group, label, description }, value) => ({
-  group,
-  label,
-  description,
-  value,
-}));
+const options = cases.map(({ group, label, description }, value) => ({ group, label, description, value }));
 
 // Combobox's built-in filter only searches labels.
 async function findExamples(query: string) {
   const terms = query.toLowerCase().trim().split(/\s+/);
-  return options.filter(({ group, label, description }) => {
+  return options.filter(({ group, label, description, value }) => {
+    if (!LOCAL && cases[value].dataSource) return false;
     const text = [group, label, description].join(' ').toLowerCase();
     return terms.every((term) => text.includes(term));
   });
@@ -274,7 +270,7 @@ function Configuration({
 }
 
 async function loadExample(idx: number, signal: AbortSignal): Promise<Snapshot> {
-  if (LOCAL && idx === live) {
+  if (LOCAL && cases[idx].dataSource === 'testdata') {
     const res = await fetch('/live', { signal });
     if (!res.ok) throw Error((await res.text()) + '. Check local Grafana or choose a local fixture.');
     return res.json();
@@ -286,6 +282,7 @@ function Example({ idx, select, drafts }: { idx: number; select: (idx: number) =
   const reset = useRef<() => void>(() => {});
   const [doc, setDoc] = useState(() => drafts.get(idx) ?? pretty(config(idx)));
   const [editing, setEditing] = useState(false);
+  const isTestData = LOCAL && cases[idx].dataSource === 'testdata';
   const [refresh, setRefresh] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -302,7 +299,7 @@ function Example({ idx, select, drafts }: { idx: number; select: (idx: number) =
     setError('');
     loadExample(idx, signal)
       .then((next) => {
-        if (!signal.aborted) apply(next, idx === live ? 'Grafana TestData · Random walk' : 'Local fixture');
+        if (!signal.aborted) apply(next, isTestData ? 'Grafana TestData · Random walk' : 'Local fixture');
       })
       .catch((e) => {
         if (!signal.aborted) setError(e instanceof Error ? e.message : String(e));
@@ -311,7 +308,7 @@ function Example({ idx, select, drafts }: { idx: number; select: (idx: number) =
         if (!signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [idx, refresh]);
+  }, [idx, isTestData, refresh]);
   return (
     <>
       <nav>
@@ -328,9 +325,11 @@ function Example({ idx, select, drafts }: { idx: number; select: (idx: number) =
           <Button variant="secondary" onClick={() => reset.current()}>
             Reset example
           </Button>
-          <Button disabled={loading} onClick={() => setRefresh((n) => n + 1)}>
-            Refresh data
-          </Button>
+          {isTestData && (
+            <Button disabled={loading} onClick={() => setRefresh((n) => n + 1)}>
+              Refresh data
+            </Button>
+          )}
         </Stack>
       </nav>
       <Stack
