@@ -9,6 +9,7 @@ import { oneDark } from '@codemirror/theme-one-dark';
 import { format, getLocation, findNodeAtLocation, parseTree } from 'jsonc-parser';
 import { render, version } from '@grafana/viz-renderer/standalone';
 
+import { createInspector } from './inspector.mjs';
 import { cases, live, config, snapshot } from './examples.mjs';
 
 const $ = (id) => document.getElementById(id);
@@ -221,6 +222,7 @@ function replace(doc) {
     scrollIntoView: true,
   });
 }
+const inspector = createInspector($('table'));
 function inspect(data) {
   const rows = [];
   for (const [refId, result] of Object.entries(data.results)) {
@@ -233,7 +235,7 @@ function inspect(data) {
             refId,
             field.name,
             values.filter((v) => v != null).length,
-            typeof latest === 'number' ? latest.toFixed(2) : '—',
+            typeof latest === 'number' ? latest : null,
           ]);
         }
       });
@@ -247,16 +249,7 @@ function inspect(data) {
     time(data.range.from) +
     ' – ' +
     time(data.range.to);
-  const table = document.createElement('table');
-  for (const [i, row] of [['Query', 'Field', 'Samples', 'Latest'], ...rows].entries()) {
-    const tr = table.insertRow();
-    for (const v of row) {
-      const cell = document.createElement(i ? 'td' : 'th');
-      cell.textContent = v;
-      tr.append(cell);
-    }
-  }
-  $('table').replaceChildren(table);
+  inspector.update(rows, theme);
 }
 async function load(change = false) {
   const id = ++generation;
@@ -270,7 +263,7 @@ async function load(change = false) {
     lastState = null;
     context = null;
     $('info').textContent = '';
-    $('table').replaceChildren();
+    inspector.clear();
     $('summary').textContent = '';
     replace(drafts.get(idx) ?? pretty(config(idx)));
   }
@@ -319,6 +312,9 @@ $('theme').onclick = () => {
   $('theme').title = theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme';
   document.documentElement.style.colorScheme = theme;
   editor.dispatch({ effects: editorTheme.reconfigure(theme === 'dark' ? oneDark : []) });
+  if (context) {
+    inspect(context);
+  }
   if (handle && context) {
     draw();
   }
@@ -364,6 +360,7 @@ $('apply').onclick = () => {
 $('close').onclick = () => document.querySelector('dialog').close();
 window.addEventListener('pagehide', (e) => {
   if (!e.persisted) {
+    inspector.destroy();
     handle?.destroy();
   }
 });

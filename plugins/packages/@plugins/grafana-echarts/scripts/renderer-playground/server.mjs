@@ -1,4 +1,5 @@
 // Local development only. Serve a fixed asset list and a fixed TestData query.
+import { createRequire } from 'node:module';
 import http from 'node:http';
 import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -12,20 +13,30 @@ const port = Number(process.env.PORT || 4176);
 const grafana = process.env.GRAFANA_URL || 'http://127.0.0.1:3010';
 const read = (path) => readFileSync(new URL(path, import.meta.url));
 
+// Reuse the sandbox's TableNG loaders, icon resolution and Monaco exclusion.
+const require = createRequire(import.meta.url);
+require('ts-node').register({
+  transpileOnly: true,
+  skipProject: true,
+  compilerOptions: { module: 'commonjs', target: 'es2022', esModuleInterop: true },
+});
+const harness = require('../../webpack.renderer-harness.config.ts').default();
+
 async function buildEditor() {
   const path = mkdtempSync(join(tmpdir(), 'renderer-playground-'));
   try {
     await new Promise((resolve, reject) => {
       webpack(
         {
+          ...harness,
           mode: 'development',
           devtool: false,
           entry: fileURLToPath(new URL('app.mjs', import.meta.url)),
-          output: { path, filename: 'app.js' },
+          output: { ...harness.output, path, filename: 'app.js' },
           experiments: { outputModule: true },
           externalsType: 'module',
           externals: { '@grafana/viz-renderer/standalone': './standalone.js' },
-          plugins: [new webpack.DefinePlugin({ SCHEMA: JSON.stringify(root) })],
+          plugins: [...harness.plugins, new webpack.DefinePlugin({ SCHEMA: JSON.stringify(root) })],
         },
         (error, stats) => {
           if (error || stats.hasErrors()) {

@@ -202,31 +202,9 @@ footer {
   padding: 9px 15px;
 }
 #table {
-  overflow: auto;
-}
-table {
-  width: 100%;
-  text-align: left;
-  border-collapse: collapse;
-  font:
-    12px Menlo,
-    monospace;
-}
-td,
-th {
-  padding: 6px 15px;
-  border-top: 1px solid light-dark(#e2e5eb, #292d35);
-}
-th {
-  color: light-dark(#475264, #aab3c4);
-  font:
-    12px Inter,
-    system-ui,
-    sans-serif;
-}
-td:last-child,
-th:last-child {
-  text-align: right;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
 }
 dialog:not([open]) {
   display: none;
