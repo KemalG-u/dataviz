@@ -1,7 +1,7 @@
 import * as core from 'echarts/core';
 import { LabelLayout } from 'echarts/features';
 import { initializeECharts } from './initializeECharts';
-import { defaultExtensions, defaultModules } from './defaults';
+import { defaultExtensions, defaultModules } from './shared';
 import * as reveal from './reveal';
 
 function makeRuntime() {
