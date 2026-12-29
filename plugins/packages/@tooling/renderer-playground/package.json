@@ -3,8 +3,14 @@
   "type": "module",
   "private": true,
   "scripts": {
+    "format": "biome format src e2e *.ts",
+    "format:fix": "biome format --write src e2e *.ts",
+    "lint": "biome lint src e2e *.ts",
+    "lint:fix": "biome lint --write src e2e *.ts",
     "test:ci": "node --test renderer-playground.test.ts",
-    "dev": "pnpm --filter @plugins/grafana-echarts run build:renderer-npm && node unpack.ts && node src/server.ts",
+    "build:renderer": "pnpm --filter @plugins/grafana-echarts run build:renderer-npm",
+    "dev": "pnpm run build:renderer && node unpack.ts && node src/server.ts",
+    "e2e": "pnpm run build:renderer && playwright test",
     "type-check": "tsc --noEmit"
   },
   "devDependencies": {
@@ -21,6 +27,7 @@
     "@grafana/ui": "13.4.1",
     "@grafana/viz-contract": "1.40.0",
     "@grafana/viz-renderer": "link:./.renderer",
+    "@playwright/test": "1.66.1",
     "@swc/core": "1.16.32",
     "@types/node": "24.19.4",
     "@types/react": "19.3.4",

@@ -1,0 +1,210 @@
+import { expect, type Page, test } from '@playwright/test';
+import { cases } from '../src/examples.ts';
+
+const timed = /^Rendered in [\d.]+ ms/;
+const withoutWarmup = /^Rendered in [\d.]+ ms$/;
+const testDataLink = /scenario=line-grafana-testdata.*#data=/;
+const latencyLink = /scenario=line-latency-spike[^#]*$/;
+const cpuDraft = /scenario=line-cpu-saturation.*#edit=/;
+
+async function select(page: Page, label: string, description?: string) {
+	const picker = page.getByRole('combobox', { name: 'Scenario' });
+	await picker.click();
+	await picker.fill(label);
+	const choices = page.getByRole('option').filter({ has: page.getByText(label, { exact: true }) });
+	await (description ? choices.filter({ hasText: description }) : choices).click();
+}
+
+async function ready(page: Page) {
+	await expect(page.locator('[data-viz-state]')).toHaveAttribute('data-viz-state', 'ready');
+	await expect(page.getByRole('status')).toHaveText(timed);
+}
+
+test.beforeEach(async ({ page }) => {
+	await page.clock.install({ time: new Date('2026-01-12T14:00:00Z') });
+	await page.goto('/');
+	await ready(page);
+});
+
+for (const scenario of cases.filter((c) => !c.dataSource)) {
+	test(`${scenario.group} / ${scenario.label}`, async ({ page }) => {
+		const initial = page.url();
+		await select(page, scenario.label, scenario.description);
+		if (scenario !== cases[0]) await expect(page).not.toHaveURL(initial);
+		await expect(page.getByRole('combobox', { name: 'Scenario' })).toHaveValue(scenario.label);
+		await expect(page.getByRole('button', { name: 'Refresh data' })).toHaveCount(0);
+		if (scenario.label === 'Empty result') {
+			await expect(page.getByRole('status')).toHaveText('No data');
+		} else {
+			await ready(page);
+		}
+		const info = page.getByRole('button', { name: 'Panel description' });
+		await expect(info).toBeVisible();
+		if (scenario.context) {
+			await expect(page.getByRole('link', { name: scenario.context.source })).toHaveCount(0);
+			await info.hover();
+			await expect(page.getByRole('tooltip')).toContainText(scenario.context.text);
+			await expect(page.getByRole('link', { name: scenario.context.source })).toHaveAttribute(
+				'href',
+				scenario.context.href
+			);
+		}
+	});
+}
+
+test('a compact link opens the edited panel and theme in a fresh tab and resets cleanly', async ({ page, context }) => {
+	await select(page, 'Active gateways');
+	await expect(page).toHaveURL((url) => url.searchParams.get('scenario') === 'gauge-active-gateways');
+	await page.getByRole('button', { name: 'Switch to light theme' }).click();
+	await expect(page).toHaveURL((url) => url.searchParams.get('theme') === 'light');
+	const original = page.url();
+	const editor = page.locator('.cm-content');
+	await editor.click();
+	// biome-ignore lint/security/noSecrets: Playwright keyboard shortcut.
+	await page.keyboard.press('ControlOrMeta+Home');
+	await page.keyboard.press('End');
+	await page.keyboard.insertText('"title":"Gateways Δ",');
+	await expect(page).toHaveURL((url) => url.hash.startsWith('#edit='));
+	expect(page.url().length).toBeLessThan(250);
+	const shared = await context.newPage();
+	await shared.goto(page.url());
+	await ready(shared);
+	await expect(shared.getByRole('button', { name: 'Switch to dark theme' })).toBeVisible();
+	await expect(shared.locator('.cm-content')).toContainText('Gateways Δ');
+	await expect(shared.getByRole('img', { name: 'London: 8 / 8; Tokyo: 7 / 8' })).toBeVisible();
+	await shared.getByRole('button', { name: 'Reset example' }).click();
+	await expect(shared).toHaveURL(original);
+	await expect(shared.locator('.cm-content')).not.toContainText('Gateways Δ');
+});
+
+function frame(value: number) {
+	return {
+		schema: {
+			refId: 'A',
+			fields: [
+				{ name: 'Time', type: 'time' },
+				{ name: 'Queue size', type: 'number' },
+			],
+		},
+		data: {
+			values: [
+				[1700000000000, 1700000060000],
+				[10, value],
+			],
+		},
+	};
+}
+
+async function openSnapshot(page: Page) {
+	await page.getByRole('button', { name: 'Edit or paste data' }).click();
+	const input = page.getByRole('textbox', { name: 'Data JSON' });
+	await expect(input).toBeVisible();
+	return input;
+}
+
+test('Inspect data survives reload, stays out of requests and clears on scenario change', async ({ page }) => {
+	const input = await openSnapshot(page);
+	await input.fill(JSON.stringify([frame(72)]));
+	await page.getByRole('button', { name: 'Apply data' }).click();
+	await expect(page).toHaveURL((url) => url.hash.startsWith('#data='));
+	const request = page.waitForRequest((r) => r.isNavigationRequest());
+	await page.reload();
+	expect(new URL((await request).url()).search).toBe('?scenario=line-service-traffic&theme=dark');
+	await ready(page);
+	const restored = JSON.parse(await (await openSnapshot(page)).inputValue());
+	expect(restored.results.A.frames).toEqual([frame(72)]);
+	expect(restored.range).toEqual({ from: 1700000000000, to: 1700000060000 });
+	await page.getByRole('button', { name: 'Cancel' }).click();
+	await page.clock.setFixedTime(new Date('2026-01-12T14:00:00Z'));
+	await select(page, '100k points');
+	await expect(page).toHaveURL((url) => url.searchParams.get('scenario') === 'line-100k-points');
+	await ready(page);
+	const link = new URL(page.url());
+	expect(link.hash).toBe('');
+	expect(link.searchParams.get('to')).toBe(String(Date.parse('2026-01-12T14:00:00Z')));
+	await page.clock.setFixedTime(new Date('2026-01-13T14:00:00Z'));
+	await page.reload();
+	await ready(page);
+	await expect(page).toHaveURL(link.href);
+});
+
+test('TestData shares a frozen response until the user refreshes', async ({ page }) => {
+	let requests = 0;
+	await page.route('**/live', (route) =>
+		route.fulfill({
+			json: {
+				range: { from: 1700000000000, to: 1700000060000 },
+				capturedAt: 1700000060000,
+				results: { A: { status: 200, frames: [frame(++requests * 20)] } },
+			},
+		})
+	);
+	await select(page, 'Grafana TestData');
+	await expect(page).toHaveURL(testDataLink);
+	const first = page.url();
+	await page.reload();
+	await ready(page);
+	expect(requests).toBe(1);
+	await page.getByRole('button', { name: 'Refresh data' }).click();
+	await expect(page).not.toHaveURL(first);
+	await ready(page);
+	expect(requests).toBe(2);
+	expect(JSON.parse(await (await openSnapshot(page)).inputValue()).results.A.frames).toEqual([frame(40)]);
+});
+
+test('a damaged share link offers a working route back to the default view', async ({ page }) => {
+	await page.goto('/#data=invalid');
+	await expect(page.getByRole('alert')).toContainText('Could not open');
+	await page.getByRole('link', { name: 'Open the default scenario' }).click();
+	await ready(page);
+	await expect(page).toHaveURL((url) => url.searchParams.get('scenario') === 'line-service-traffic');
+});
+
+test('legacy panel links upgrade and keep the draft when switching away and back', async ({ page }) => {
+	const spec = JSON.stringify({
+		specVersion: 1,
+		panel: { type: 'grafana-echartscartesian-panel', title: 'Legacy & Δ', options: { seriesType: 'line' } },
+	});
+	await page.goto(`/?scenario=line-cpu-saturation#${new URLSearchParams({ spec })}`);
+	await expect(page).toHaveURL((url) => url.hash.startsWith('#edit='));
+	await ready(page);
+	await expect(page.locator('.cm-content')).toContainText('Legacy & Δ');
+	await select(page, 'Latency spike');
+	await expect(page).toHaveURL(latencyLink);
+	await expect(page.locator('.cm-content')).not.toContainText('Legacy & Δ');
+	await select(page, 'CPU saturation');
+	await expect(page).toHaveURL(cpuDraft);
+	await expect(page.locator('.cm-content')).toContainText('Legacy & Δ');
+});
+
+test('only the first successful draw of each visualization reports a warm-up', async ({ page }) => {
+	const status = page.getByRole('status');
+	await expect(status).toContainText('ms warm-up');
+	await select(page, 'Latency spike');
+	await expect(page).toHaveURL((url) => url.searchParams.get('scenario') === 'line-latency-spike');
+	await expect(status).toHaveText(withoutWarmup);
+	await select(page, 'Regional orders');
+	await expect(status).toContainText('ms warm-up');
+});
+
+test('the preview tooltip follows panel.description through edits and reloads', async ({ page }) => {
+	const editor = page.locator('.cm-content');
+	const info = page.getByRole('button', { name: 'Panel description' });
+	const panel = { type: 'grafana-echartscartesian-panel', options: { seriesType: 'line' } };
+	const edit = async (description?: string) => {
+		await editor.click();
+		await page.keyboard.press('ControlOrMeta+a');
+		await page.keyboard.insertText(JSON.stringify({ specVersion: 1, panel: { ...panel, description } }));
+	};
+	await edit('Peak traffic <b>at noon</b>');
+	await expect(page).toHaveURL((url) => url.hash.startsWith('#edit='));
+	await page.reload();
+	await ready(page);
+	await info.focus();
+	await expect(page.getByRole('tooltip')).toHaveText('Peak traffic <b>at noon</b>');
+	await edit();
+	await expect(info).toHaveCount(0);
+	await page.getByRole('button', { name: 'Reset example' }).click();
+	await info.hover();
+	await expect(page.getByRole('tooltip')).toContainText('Requests per second by service');
+});

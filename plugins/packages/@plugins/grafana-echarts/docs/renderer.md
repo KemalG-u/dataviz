@@ -95,17 +95,21 @@ Refresh and time-range requests are displayed and acknowledged; fixture data doe
 
 Run `pnpm playground` from `plugins/`. Open <http://127.0.0.1:4176>. The private `@tooling/renderer-playground` package builds and unpacks the local npm tarball, then serves the standalone entry on loopback. It imports the standalone entry and icons through package exports. Editor hints still use the generated panel specs in the ECharts source tree. Restart it after changing the source.
 
-Choose an example. Change `panel.options.seriesType` from `line` to `bar` in Service traffic. Press Ctrl+Space for suggestions and Tab to accept one. The editor uses the generated panel specs in `src/spec/` for hints. **Copy** copies the panel configuration and `specVersion`. Each example keeps its draft until you reload the page or reset the example.
+Choose an example. Change `panel.options.seriesType` from `line` to `bar` in Service traffic. Press Ctrl+Space for suggestions and Tab to accept one. The editor uses the generated panel specs in `src/spec/` for hints. **Copy** copies the panel configuration and `specVersion`. Switching scenarios keeps each draft in memory. Reloading restores the active scenario, theme, time range and edits from the URL. Anyone with the link can read the panel edits and any pasted or refreshed data.
 
 In Grafana, open **Inspect → JSON → DataFrame JSON (from Query)** and copy the JSON. Choose **Edit or paste data** in the playground, paste over the selected snapshot and click **Apply data**. You can paste the entire array or one frame. The playground groups frames by query refId (default A) and uses the time fields for the range. A single timestamp gets a minute around it. Without timestamps the current range stays in place. You can also edit the full query snapshot.
 
 Only **Grafana TestData** shows **Refresh data**. It reruns the query and replaces the snapshot, including any pasted data, while keeping the panel configuration. The playground passes both parts and the selected theme to the existing v1 renderer.
 
-The 39 local examples run offline. **Grafana TestData** runs a fixed random walk query against a local Grafana instance at `http://127.0.0.1:3010`. It needs a TestData datasource and anonymous query access. Set `GRAFANA_URL` to change the instance or `PORT` to change the playground port.
+The local examples run offline. **Grafana TestData** runs a fixed random walk query against a local Grafana instance at `http://127.0.0.1:3010`. It needs a TestData datasource and anonymous query access. Set `GRAFANA_URL` to change the instance or `PORT` to change the playground port.
+
+### Playground browser tests
+
+From `plugins/`, install Chromium once with `pnpm --filter @tooling/renderer-playground exec playwright install chromium`. Run `pnpm --filter @tooling/renderer-playground run e2e` to build the renderer and test the packed npm entry. Playwright starts a separate server on port 4177 and intercepts the TestData request, so no local Grafana instance is needed. After building, use `pnpm --filter @tooling/renderer-playground exec playwright test` to rerun the tests against the existing build.
 
 ### Performance scenarios
 
-Search **Scenario** for `performance`. The browser generates one six-hour snapshot when you select a workload. The bundle contains the generators only. Values repeat across runs and timestamps move with the current time. Opening **Edit or paste data** serializes the entire snapshot, which can take time for the largest cases.
+Search **Scenario** for a workload such as `100k points` or `500k dense cells`. The browser generates one six-hour snapshot when you select a workload. The bundle contains the generators only. Values repeat across runs and timestamps move with the current time. Opening **Edit or paste data** serializes the entire snapshot, which can take time for the largest cases.
 
 - **Line and scatter** reproduce the input sizes in the [performance dashboard](../provisioning/dashboards/performance.json). The 500-series input exercises [series truncation](https://github.com/grafana/viz-contract/blob/main/4-states-and-notices.md#notices). Only the first 50 series draw. Use 20 × 5,000 points or one 100,000-point series for line rendering without truncation. The scatter plot exercises large mode with 5,000 points.
 - **Heatmap** includes 500,000 dense cells and about 100,000 sparse cells with exponential bounds, based on the [heatmap benchmark](../scripts/bench/heatmap-vs-core.mjs). The sparse case skips the second timestamp to reproduce [Grafana’s cell width regression](https://github.com/grafana/grafana/pull/140586). The Prometheus case supplies 64 cumulative buckets in reverse order to exercise [bucket conversion](https://github.com/grafana/viz-contract/blob/main/3-renderer.md#cumulative-heatmap-buckets).

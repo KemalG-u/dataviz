@@ -869,6 +869,9 @@ importers:
       '@grafana/viz-renderer':
         specifier: link:./.renderer
         version: link:.renderer
+      '@playwright/test':
+        specifier: 1.66.1
+        version: 1.66.1
       '@swc/core':
         specifier: 1.16.32
         version: 1.16.32(@swc/helpers@0.5.24)
