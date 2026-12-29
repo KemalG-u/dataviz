@@ -1,39 +1,149 @@
-type Example = [label: string, unit: string, names: string[], kind?: keyof typeof panels];
+interface Example {
+  group: string;
+  label: string;
+  description: string;
+  kind: keyof typeof panels;
+  unit?: string;
+  names?: string[];
+}
 type Values = Array<number | string | null>;
 type Column = { name: string; type: string; config: { unit?: string; min?: number; max?: number }; values: Values };
 export const cases: Example[] = [
-  ['Service traffic', 'reqps', ['Search', 'Catalog', 'Checkout']],
-  ['Latency spike', 'ms', ['p50', 'p95', 'p99']],
-  ['CPU saturation', 'percent', ['Worker 01', 'Worker 02', 'Worker 03', 'Worker 04']],
-  ['Missing samples', 'celsius', ['North', 'South']],
-  ['Empty result', 'short', []],
-  ['Bar · Regional orders', 'short', [], 'bar'],
-  ['Scatter · Request latency', 'ms', ['API', 'Edge'], 'scatter'],
-  ['Effect scatter · Events', 'short', ['Events'], 'effectScatter'],
-  ['Histogram · Duration', 'ms', [], 'histogram'],
-  ['Candlestick · OHLC', 'short', [], 'candlestick'],
-  ['Box plot · Distribution', 'ms', [], 'boxplot'],
-  ['Pie · Orders by channel', 'short', [], 'pie'],
-  ['Donut · Orders by channel', 'short', [], 'donut'],
-  ['Funnel · Conversion stages', 'short', [], 'funnel'],
-  ['Treemap · Regional traffic', 'short', [], 'treemap'],
-  ['Sunburst · Regional traffic', 'short', [], 'sunburst'],
-  ['Flame graph · CPU samples', 'short', [], 'flamegraph'],
-  ['Radar · Service scores', 'short', [], 'radar'],
-  ['Parallel coordinates · Service scores', 'short', [], 'parallel'],
-  ['Node graph · Dependencies', 'short', [], 'graph'],
-  ['Sankey · Traffic flows', 'short', [], 'sankey'],
-  ['Chord · Traffic flows', 'short', [], 'chord'],
-  ['Heatmap · Latency buckets', 'short', ['10', '20', '30', '40', '50'], 'heatmap'],
-  ['Matrix · Service scores', 'short', [], 'matrix'],
-  ['Map · Edge locations', 'short', [], 'map'],
-  ['Streamgraph · Service traffic', 'short', ['Search', 'Shop', 'Docs'], 'streamgraph'],
-  ['Bubble · Service traffic', 'short', ['Search', 'Shop', 'Docs'], 'bubble'],
-  ['Gauge · Cache hit rate', 'percent', ['Cache'], 'gauge'],
-  ['Stat · Throughput', 'short', ['Requests'], 'stat'],
-  ['State timeline · Deployments', 'short', [], 'stateTimeline'],
-  ['Status history · Health checks', 'short', [], 'statusHistory'],
-  ['Grafana · TestData', 'short', []],
+  {
+    group: 'Line',
+    label: 'Service traffic',
+    description: 'Requests per second by service',
+    kind: 'line',
+    unit: 'reqps',
+    names: ['Search', 'Catalog', 'Checkout'],
+  },
+  {
+    group: 'Line',
+    label: 'Latency spike',
+    description: 'Response time percentiles',
+    kind: 'line',
+    unit: 'ms',
+    names: ['p50', 'p95', 'p99'],
+  },
+  {
+    group: 'Line',
+    label: 'CPU saturation',
+    description: 'Utilization across four workers',
+    kind: 'line',
+    unit: 'percent',
+    names: ['Worker 01', 'Worker 02', 'Worker 03', 'Worker 04'],
+  },
+  {
+    group: 'Line',
+    label: 'Missing samples',
+    description: 'Temperature readings with gaps',
+    kind: 'line',
+    unit: 'celsius',
+    names: ['North', 'South'],
+  },
+  { group: 'Line', label: 'Empty result', description: 'No series returned', kind: 'line' },
+  { group: 'Bar', label: 'Regional orders', description: 'Web and mobile sales by region', kind: 'bar' },
+  {
+    group: 'Scatter',
+    label: 'Request latency',
+    description: 'API and Edge response times',
+    kind: 'scatter',
+    unit: 'ms',
+    names: ['API', 'Edge'],
+  },
+  {
+    group: 'Effect scatter',
+    label: 'Events',
+    description: 'Event values over time',
+    kind: 'effectScatter',
+    names: ['Events'],
+  },
+  {
+    group: 'Histogram',
+    label: 'Duration',
+    description: 'Distribution of request durations',
+    kind: 'histogram',
+    unit: 'ms',
+  },
+  { group: 'Candlestick', label: 'OHLC prices', description: 'Open, high, low and close prices', kind: 'candlestick' },
+  {
+    group: 'Box plot',
+    label: 'Latency distribution',
+    description: 'Latency spread by service',
+    kind: 'boxplot',
+    unit: 'ms',
+  },
+  { group: 'Pie', label: 'Orders by channel', description: 'Share of web, mobile and store orders', kind: 'pie' },
+  { group: 'Donut', label: 'Orders by channel', description: 'Compare channel shares in a ring', kind: 'donut' },
+  { group: 'Funnel', label: 'Conversion stages', description: 'From first visit to completed order', kind: 'funnel' },
+  { group: 'Treemap', label: 'Regional traffic', description: 'Compare regions and cities by area', kind: 'treemap' },
+  {
+    group: 'Sunburst',
+    label: 'Regional traffic',
+    description: 'Explore regions and cities in rings',
+    kind: 'sunburst',
+  },
+  { group: 'Flame graph', label: 'CPU samples', description: 'Time spent in each call stack', kind: 'flamegraph' },
+  {
+    group: 'Radar',
+    label: 'Service scores',
+    description: 'Compare speed, quality, efficiency and reach',
+    kind: 'radar',
+  },
+  {
+    group: 'Parallel coordinates',
+    label: 'Service scores',
+    description: 'Trace each service across four metrics',
+    kind: 'parallel',
+  },
+  {
+    group: 'Node graph',
+    label: 'Dependencies',
+    description: 'Connections between clients and services',
+    kind: 'graph',
+  },
+  { group: 'Sankey', label: 'Traffic flows', description: 'Follow requests from clients to backends', kind: 'sankey' },
+  { group: 'Chord', label: 'Traffic flows', description: 'Compare connections around a circle', kind: 'chord' },
+  {
+    group: 'Heatmap',
+    label: 'Latency buckets',
+    description: 'Request counts by duration and time',
+    kind: 'heatmap',
+    names: ['10', '20', '30', '40', '50'],
+  },
+  { group: 'Matrix', label: 'Service scores', description: 'Compare services across four metrics', kind: 'matrix' },
+  { group: 'Map', label: 'Edge locations', description: 'Four cities by latitude and longitude', kind: 'map' },
+  {
+    group: 'Streamgraph',
+    label: 'Service traffic',
+    description: 'Compare changing traffic volumes',
+    kind: 'streamgraph',
+    names: ['Search', 'Shop', 'Docs'],
+  },
+  {
+    group: 'Bubble',
+    label: 'Service traffic',
+    description: 'Request volume over time',
+    kind: 'bubble',
+    names: ['Search', 'Shop', 'Docs'],
+  },
+  {
+    group: 'Gauge',
+    label: 'Cache hit rate',
+    description: 'Percentage of requests served from cache',
+    kind: 'gauge',
+    unit: 'percent',
+    names: ['Cache'],
+  },
+  { group: 'Stat', label: 'Throughput', description: 'Requests per second', kind: 'stat', names: ['Requests'] },
+  {
+    group: 'State timeline',
+    label: 'Deployments',
+    description: 'Ready and draining periods by service',
+    kind: 'stateTimeline',
+  },
+  { group: 'Status history', label: 'Health checks', description: 'Readiness at each sample', kind: 'statusHistory' },
+  { group: 'Line', label: 'Grafana TestData', description: 'Random walk from local Grafana', kind: 'line' },
 ];
 export const live = cases.length - 1;
 export const panels = {
@@ -76,7 +186,7 @@ export const panels = {
 };
 
 export function config(i: number) {
-  return { specVersion: 1, panel: structuredClone(panels[cases[i][3] ?? 'line']) };
+  return { specVersion: 1, panel: structuredClone(panels[cases[i].kind]) };
 }
 
 export function snapshot(i: number) {
@@ -84,7 +194,7 @@ export function snapshot(i: number) {
     from = to - 3600000;
   const ticks = Array.from({ length: 121 }, (_, n) => from + n * 30000);
   const fields: Column[] = [{ name: 'Time', type: 'time', config: {}, values: ticks }];
-  const [, unit, names, kind = 'line'] = cases[i];
+  const { unit = 'short', names = [], kind } = cases[i];
   names.forEach((name, j) => {
     const values = ticks.map((_, n) => {
       const wave = Math.sin(n / 7 + j * 1.6),
