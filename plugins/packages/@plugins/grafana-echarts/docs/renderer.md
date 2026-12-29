@@ -95,7 +95,7 @@ Refresh and time-range requests are displayed and acknowledged; fixture data doe
 
 Run `pnpm playground` from `plugins/`. Open <http://127.0.0.1:4176>. The command builds the npm package and serves the standalone entry on loopback. Restart it after changing the source.
 
-Choose an example. Change `panel.options.seriesType` from `line` to `bar` in Service traffic. Press Ctrl+Space for suggestions and Tab to accept one. The editor uses the built chart options catalog for hints. **Copy** copies the panel configuration and `specVersion`. Each example keeps its draft until you reload the page or reset the example.
+Choose an example. Change `panel.options.seriesType` from `line` to `bar` in Service traffic. Press Ctrl+Space for suggestions and Tab to accept one. The editor uses the generated panel specs in `src/spec/` for hints. **Copy** copies the panel configuration and `specVersion`. Each example keeps its draft until you reload the page or reset the example.
 
 Use **Edit data** to change the JSON query snapshot. **Refresh data** replaces the snapshot and keeps the panel configuration. The playground passes both parts and the selected theme to the existing v1 renderer.
 

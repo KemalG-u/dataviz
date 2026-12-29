@@ -1,73 +1,38 @@
-// Build editor hints from the same chart options catalog as the local renderer.
-import { readFileSync } from 'node:fs';
-import { panels as examples } from './examples.mjs';
+import { readFileSync, readdirSync } from 'node:fs';
 
-const { charts, panels } = JSON.parse(readFileSync(new URL('../../dist-renderer/chart-options.json', import.meta.url)));
-const catalog = {
-  line: 'timeseries',
-  bar: 'barchart',
-  scatter: 'timeseries',
-  effectScatter: 'timeseries',
-  pie: 'piechart',
-  donut: 'piechart',
-  graph: 'nodeGraph',
-  map: 'geomap',
-  matrix: 'heatmap',
-  stateTimeline: 'state-timeline',
-  statusHistory: 'status-history',
-};
+const directory = new URL('../../src/spec/', import.meta.url);
+const read = (file) => JSON.parse(readFileSync(new URL(file, directory), 'utf8'));
+const common = read('grafana-common.json');
+const specs = readdirSync(directory)
+  .filter((file) => file.endsWith('-panel.json'))
+  .map(read);
+const types = specs.map((spec) => spec.properties.type.const);
 
-function addHints(node, entries) {
-  for (const { path, description, schema, default: initial } of entries) {
-    let parent = node;
-    for (const name of path.split('.')) {
-      parent = (parent.props ??= {})[name] ??= {};
-    }
-    Object.assign(parent, {
-      description,
-      initial,
-      type: schema.type,
-      values: schema.enum ?? (schema.type === 'boolean' ? [true, false] : undefined),
-    });
+function hints(schema, document) {
+  if (schema.$ref) {
+    const [file, name] = schema.$ref.split('#/$defs/');
+    const source = file ? common : document;
+    return hints({ ...source.$defs[name], ...schema, $ref: undefined }, source);
   }
+  const type = Array.isArray(schema.type) ? schema.type.find((value) => value !== 'null') : schema.type;
+  return {
+    type: type === 'integer' ? 'number' : type,
+    description: schema.description,
+    initial: schema.default,
+    values: schema.enum ?? (type === 'boolean' ? [true, false] : undefined),
+    items: schema.items && hints(schema.items, document),
+    props:
+      schema.properties &&
+      Object.fromEntries(Object.entries(schema.properties).map(([key, child]) => [key, hints(child, document)])),
+  };
 }
 
 export const root = {};
-for (const [kind, panel] of Object.entries(examples)) {
-  const chart = charts[catalog[kind] ?? kind];
-  const options = { props: {} };
-  const defaults = {
-    props: { unit: { type: 'string' }, decimals: { type: 'number' }, min: { type: 'number' }, max: { type: 'number' } },
-  };
-  if (chart) {
-    addHints(options, chart.options);
-    addHints(defaults, chart.fieldConfig);
-  }
-  const family = (root[panel.type] ??= {});
-  const series = panel.options.seriesType;
-  if (series) {
-    options.props.seriesType = {
-      values: [
-        ...new Set(
-          Object.values(examples)
-            .filter((p) => p.type === panel.type)
-            .map((p) => p.options.seriesType)
-        ),
-      ],
-    };
-  }
-  family[series ?? 'default'] ??= {
-    props: {
-      specVersion: { values: [1] },
-      panel: {
-        props: {
-          type: { values: Object.keys(panels) },
-          title: { type: 'string' },
-          options,
-          fieldConfig: { props: { defaults, overrides: { items: {} } }, initial: { defaults: {}, overrides: [] } },
-          targets: { initial: [{ refId: 'A' }], items: { props: { refId: { type: 'string' } } } },
-        },
-      },
-    },
-  };
+for (const spec of specs) {
+  const panel = hints(spec, spec);
+  panel.props.type = { values: types };
+  panel.props.title = { type: 'string' };
+  panel.props.fieldConfig.initial = { defaults: {}, overrides: [] };
+  panel.props.targets = { initial: [{ refId: 'A' }], items: { props: { refId: { type: 'string' } } } };
+  root[spec.properties.type.const] = { props: { specVersion: { values: [1] }, panel } };
 }

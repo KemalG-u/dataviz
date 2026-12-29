@@ -81,9 +81,7 @@ function complete(c) {
     return null;
   }
   const type = findNodeAtLocation(tree, ['panel', 'type'])?.value;
-  const series = findNodeAtLocation(tree, ['panel', 'options', 'seriesType'])?.value;
-  const family = Object.hasOwn(SCHEMA, type) ? SCHEMA[type] : SCHEMA[config(idx).panel.type];
-  let node = family[series] ?? Object.values(family)[0];
+  let node = Object.hasOwn(SCHEMA, type) ? SCHEMA[type] : SCHEMA[config(idx).panel.type];
   for (const part of path) {
     node = typeof part === 'number' ? node?.items : node?.props?.[part];
   }
