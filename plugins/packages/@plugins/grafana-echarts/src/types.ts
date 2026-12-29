@@ -193,6 +193,9 @@ export interface PanelOptions
   /** True only on Grafana's throwaway suggestion-card clone. */
   isPreview?: boolean;
 
+  /** True only in the Renderer: its user can show a field that an override hides, with the legend (`renderer.69`). */
+  legendListsHiddenFields?: boolean;
+
   // Widen the inherited `legend` (`VizLegendOptions`) with the pie's `values`.
   legend: PieChartLegendOptions;
 

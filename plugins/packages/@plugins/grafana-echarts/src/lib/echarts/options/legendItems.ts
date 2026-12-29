@@ -50,7 +50,9 @@ export function buildTimeSeriesLegendItems(
   fieldConfig: FieldConfigSource,
   timeZone?: string,
   /** Stacked fields of `series` in percent stacking: they share one axis. */
-  percentFields?: Set<Field>
+  percentFields?: Set<Field>,
+  /** The legend does not list a field that an override hides from the viz. */
+  unlistHidden = false
 ): VizLegendItem[] {
   const refs: Array<{ frame: DataFrame; frameIndex: number; field: Field; fieldIndex: number; label: string }> = [];
   forEachTimeSeriesField(series, ({ frame, frameIndex, field, fieldIndex }) => {
@@ -69,17 +71,15 @@ export function buildTimeSeriesLegendItems(
     percentFields
   );
   const rightAxis = new Set(refs.filter((_, i) => sides[i] === 'right').map((ref) => ref.field));
-  const numberX = !framesHaveTimeField(series);
 
   return refs.map(({ field, frameIndex, fieldIndex, label }) => ({
     label,
     fieldName: label,
-    color: getCartesianSeriesColor(field, series, theme, numberX),
+    color: getCartesianSeriesColor(field, series, theme, !framesHaveTimeField(series)),
     yAxis: rightAxis.has(field) ? 2 : 1,
     // Kept in the legend when hidden from the viz so it can be toggled back.
     disabled: hidden.has(label),
-    // On a number x axis, a field that an override hides from the viz is not a series, as core XY chart.
-    data: unlistedIf(isHiddenFromLegend(field) || (numberX && isSeriesHiddenByName(fieldConfig, label))),
+    data: unlistedIf(isHiddenFromLegend(field) || (unlistHidden && isSeriesHiddenByName(fieldConfig, label))),
     getItemKey: () => `${frameIndex}-${fieldIndex}`,
     getDisplayValues: () => getCalcDisplayValues(calcs, field, theme, timeZone),
   }));
