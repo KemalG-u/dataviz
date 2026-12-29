@@ -82,7 +82,7 @@ export function timeSeriesToEChartsOption(
   let cartesianIndex = 0;
   return refs.map(({ frame, field, timeField, type }, i) => {
     const { color } = sources[i];
-    const name = getFieldDisplayName(field, frame, frames);
+    const name = ctx.seriesNames?.get(field) ?? getFieldDisplayName(field, frame, frames);
     const zlevel = options.zLevel?.series;
 
     // A heatmap-overlay field is not a cartesian series type (`series.type` is
@@ -209,7 +209,7 @@ export function timeSeriesHoverPoints(ctx: CartesianContextWithOverlay): SeriesP
 export function timeSeriesSyncedSeries(ctx: CartesianContextWithOverlay): SyncedSeries[] {
   const { refs, sources } = getTimeSeriesSources(ctx);
   return refs.map(({ frame, field }, i) => ({
-    name: getFieldDisplayName(field, frame, ctx.frames),
+    name: ctx.seriesNames?.get(field) ?? getFieldDisplayName(field, frame, ctx.frames),
     color: sources[i].color,
     x: sources[i].xs,
     values: sources[i].values,

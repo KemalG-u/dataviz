@@ -1,12 +1,13 @@
-import { type DataFrame, type FieldConfig, FieldType, toDataFrame } from '@grafana/data';
+import { type DataFrame, type FieldConfig, FieldType, type PanelProps, toDataFrame } from '@grafana/data';
 import { ScaleDistribution } from '@grafana/schema';
-import { act, render } from '@testing-library/react';
+import { act, render, waitFor } from '@testing-library/react';
 import { fromSymlog } from 'lib/echarts/axes/symlog';
 import { getInstanceByDom } from 'lib/echarts/echarts';
 import { getPlotRect } from 'lib/echarts/plotArea';
 import { doubleClickPlot } from 'test/doubleClick';
 import { getComponent } from 'test/panel';
 import { dispatch } from 'test/tooltipPointer';
+import { type PanelOptions } from 'types';
 
 // A drag on the plot of a scatter with a number x axis zooms the x axis and the y axes to the dragged rectangle, as
 // core XY chart (`drag: { setScale: true }`), and a double click resets them (#1068). The pointer goes through the
@@ -22,13 +23,23 @@ const xyFrame = (x: FieldConfig = {}, y: FieldConfig = {}, values = [5, 8, 30, 2
     ],
   });
 
-const renderScatter = (frame: DataFrame = xyFrame()) => {
+const renderScatter = (frame: DataFrame = xyFrame(), options: Partial<PanelOptions> = {}) => {
   const onChangeTimeRange = jest.fn();
-  const panel = (next: DataFrame) =>
-    getComponent([next], 'scatter', { animation: { enabled: false } }, undefined, { onChangeTimeRange }, 'cartesian');
-  const { container, rerender } = render(panel(frame));
+  const panel = (next: DataFrame, props: Partial<PanelProps<PanelOptions>>) =>
+    getComponent([next], 'scatter', { animation: { enabled: false }, ...options }, undefined, props, 'cartesian');
+  const first = panel(frame, { onChangeTimeRange });
+  const { container, rerender } = render(first);
   const chart = getInstanceByDom(container.querySelector<HTMLElement>('[_echarts_instance_]')!)!;
-  return { chart, onChangeTimeRange, refresh: (next: DataFrame) => act(() => rerender(panel(next))) };
+  return {
+    chart,
+    onChangeTimeRange,
+    refresh: (next: DataFrame) => act(() => rerender(panel(next, { onChangeTimeRange }))),
+    // The same props with a new size: the panel gets no new data.
+    resize: async (width: number, height: number) => {
+      rerender(panel(frame, { ...first.props.children.props, width, height }));
+      await waitFor(() => expect(chart.getWidth()).toBe(width));
+    },
+  };
 };
 
 type Chart = ReturnType<typeof renderScatter>['chart'];
@@ -139,6 +150,36 @@ describe('drag zoom of a chart with a number x axis', () => {
     doubleClickPlot(chart);
 
     expect(rangeOf(chart)).toEqual(before);
+    expect(onChangeTimeRange).not.toHaveBeenCalled();
+  });
+
+  it('keeps the zoom after a resize', async () => {
+    const { chart, resize } = renderScatter();
+    await drag(chart, [0.25, 0.25], [0.75, 0.75]);
+    const zoomed = rangeOf(chart);
+
+    await resize(900, 600);
+
+    expectRange(rangeOf(chart), zoomed);
+  });
+
+  // The Manual mapping gives a number x axis also to a frame with a time field.
+  it('zooms the axes and not the time range with a Manual series mapping', async () => {
+    const { fields } = xyFrame();
+    const time = { name: 'time', type: FieldType.time, values: [1, 2, 3, 4].map((i) => 1783140694497 + i) };
+    const { chart, onChangeTimeRange } = renderScatter(toDataFrame({ fields: [time, ...fields] }), {
+      mapping: 'manual',
+      series: ['size', 'load'].map((y) => ({
+        frame: { matcher: { id: 'byIndex', options: 0 } },
+        x: { matcher: { id: 'byName', options: 'duration' } },
+        y: { matcher: { id: 'byName', options: y } },
+      })),
+    });
+    const dragged = rangeOf(chart, [0.25, 0.5], [0.2, 0.6]);
+
+    await drag(chart, [0.25, 0.2], [0.5, 0.6]);
+
+    expectRange(rangeOf(chart), dragged);
     expect(onChangeTimeRange).not.toHaveBeenCalled();
   });
 
