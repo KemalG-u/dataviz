@@ -91,15 +91,20 @@ describe('panel-specs.json', () => {
       /^grafana-echartsstat-panel: schema is invalid/,
     ],
     [
-      // ajv does not read a definition that nothing uses, but another validator can.
+      // Nothing uses the definition, but another validator can read it.
       'a reference to no place in the spec',
       (panels) => (panels[STAT].$defs.unused = { $ref: 'grafana-common.json#/$defs/none' }),
-      /^grafana-echartsstat-panel: grafana-common.json#\/\$defs\/none is not a place in the spec$/,
+      /^grafana-echartsstat-panel: can't resolve reference grafana-common.json#\/\$defs\/none /,
+    ],
+    [
+      'a reference to no place in the shared definitions',
+      (panels) => (panels[STAT].$defs['grafana-common.json'].$defs.unused = { $ref: '#/$defs/none' }),
+      /^grafana-echartsstat-panel: can't resolve reference #\/\$defs\/none from id grafana-common.json$/,
     ],
     [
       'a reference to another file',
       (panels) => delete panels[STAT].$defs['grafana-common.json'],
-      /^grafana-echartsstat-panel: grafana-common.json#.* is not a place in the spec$/,
+      /^grafana-echartsstat-panel: can't resolve reference grafana-common.json#/,
     ],
     ['a spec that accepts no type', (panels) => delete panels[STAT].required, /: does not require type$/],
     [

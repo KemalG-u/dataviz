@@ -44,32 +44,6 @@ export function panelSpecsFile() {
   return { panels: Object.fromEntries(ids.map((id) => [id, completeSpec(id)])) };
 }
 
-/** The `$ref` values of `spec` that point to no place in it. ajv does not read a definition that nothing uses. */
-function brokenRefs(spec) {
-  const resources = new Map();
-  const refs = [];
-  const walk = (node, parent) => {
-    if (node === null || typeof node !== 'object') {
-      return;
-    }
-    const resource = typeof node.$id === 'string' ? node : parent;
-    resources.set(resource.$id, resource);
-    if (typeof node.$ref === 'string') {
-      refs.push({ ref: node.$ref, resource });
-    }
-    Object.values(node).forEach((child) => walk(child, resource));
-  };
-  walk(spec, spec);
-  return refs
-    .filter(({ ref, resource }) => {
-      const [id, pointer = ''] = ref.split('#');
-      const start = id ? resources.get(id) : resource;
-      const keys = pointer.split('/').slice(1);
-      return keys.reduce((node, key) => node?.[key], start) === undefined;
-    })
-    .map(({ ref }) => ref);
-}
-
 /**
  * Values that a `schema` of `chart-options.json` accepts: each value of an enum, the limits of a number, and each
  * property of an object. It throws for a schema that it cannot read.
@@ -127,16 +101,16 @@ export function panelSpecsProblems(file, chartOptions) {
   }
   const validators = new Map();
   for (const [id, spec] of Object.entries(file.panels)) {
-    const broken = [...new Set(brokenRefs(spec))];
-    if (broken.length > 0) {
-      problems.push(...broken.map((ref) => `${id}: ${ref} is not a place in the spec`));
-      continue;
-    }
     // One instance for each spec, because each spec has a schema with the `$id` of `grafana-common.json`.
     const ajv = new Ajv2020({ strict: true, allowUnionTypes: true });
     ajv.addKeyword('x-panel');
     try {
-      validators.set(id, ajv.compile(spec));
+      ajv.addSchema(spec, 'spec');
+      // ajv finds a broken `$ref` only in a schema that it compiles, so compile also the definitions that nothing uses.
+      for (const schema of [spec, ...Object.values(spec.$defs ?? {}).filter(({ $id }) => $id)]) {
+        Object.keys(schema.$defs ?? {}).forEach((name) => ajv.getSchema(`${schema.$id ?? 'spec'}#/$defs/${name}`));
+      }
+      validators.set(id, ajv.getSchema('spec'));
     } catch (error) {
       problems.push(`${id}: ${error.message}`);
       continue;
