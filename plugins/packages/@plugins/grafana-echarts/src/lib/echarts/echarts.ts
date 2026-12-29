@@ -1,7 +1,7 @@
 import { graphic, helper, registerUpdateLifecycle, use } from 'echarts/core';
 
 import { initializeECharts, type EChartsExtension, type EChartsModules } from './extensions/initializeECharts';
-import { defaultExtensions, defaultModules } from './extensions/defaults';
+import { defaultExtensions, defaultModules } from './extensions/shared';
 
 const core = { graphic, helper, registerUpdateLifecycle, use };
 initializeECharts(core, defaultModules, defaultExtensions);

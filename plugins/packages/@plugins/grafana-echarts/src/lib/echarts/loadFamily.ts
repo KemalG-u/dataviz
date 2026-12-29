@@ -1,4 +1,5 @@
 import type { ChartFamily } from './charts/autoSeriesType';
+import { type ModuleFamily, moduleFamily } from './charts/moduleFamily';
 
 const loaders = {
   cartesian: () => import(/* webpackChunkName: "family-cartesian" */ './families/cartesian'),
@@ -12,13 +13,13 @@ const loaders = {
   stream: () => import(/* webpackChunkName: "family-stream" */ './families/stream'),
   gauge: () => import(/* webpackChunkName: "family-gauge" */ './families/gauge'),
   stat: () => import(/* webpackChunkName: "family-stat" */ './families/stat'),
-} satisfies Record<Exclude<ChartFamily, 'status-history'>, () => Promise<{ register(): void }>>;
+} satisfies Record<ModuleFamily, () => Promise<{ register(): void }>>;
 
-const loads = new Map<ChartFamily, Promise<void>>();
+const loads = new Map<ModuleFamily, Promise<void>>();
 
 // Share work across panels. A failed chunk fetch can retry on the next mount.
 export function loadFamily(family: ChartFamily): Promise<void> {
-  const key = family === 'status-history' ? 'timeline' : family;
+  const key = moduleFamily[family];
   const existing = loads.get(key);
   if (existing) {
     return existing;
