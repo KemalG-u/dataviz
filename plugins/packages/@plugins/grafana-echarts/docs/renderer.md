@@ -91,6 +91,16 @@ The last successful preview stays available.
 Use `PORT=4175` before the command to choose another port. Stop with Ctrl-C. No Grafana server is needed.
 Refresh and time-range requests are displayed and acknowledged; fixture data does not change and no datasource is queried.
 
+## Panel playground
+
+Run `pnpm playground` from `plugins/`. Open <http://127.0.0.1:4176>. The command builds the npm package and serves the standalone entry on loopback. Restart it after changing the source.
+
+Choose an example. Change `panel.options.seriesType` from `line` to `bar` in Service traffic. Press Ctrl+Space for suggestions and Tab to accept one. The editor uses the built chart options catalog for hints. **Copy** copies the panel configuration and `specVersion`. Each example keeps its draft until you reload the page or reset the example.
+
+Use **Edit data** to change the JSON query snapshot. **Refresh data** replaces the snapshot and keeps the panel configuration. The playground passes both parts and the selected theme to the existing v1 renderer.
+
+The 31 local examples run offline. **Grafana · TestData** runs a fixed random walk query against a local Grafana instance at `http://127.0.0.1:3010`. It needs a TestData datasource and anonymous query access. Set `GRAFANA_URL` to change the instance or `PORT` to change the playground port.
+
 ## Build
 
 Run these commands in `plugins/packages/@plugins/grafana-echarts`. Install the workspace first with `pnpm install` in `plugins/`.

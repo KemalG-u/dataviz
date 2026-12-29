@@ -76,6 +76,8 @@ scripts/*
 !scripts/build-basemap.mjs
 !scripts/check-contract-rules.mjs
 !scripts/renderer-dev.mjs
+!scripts/renderer-playground/
+!scripts/renderer-playground.test.mjs
 !scripts/renderer-npm.mjs
 !scripts/check-renderer-npm.mjs
 !scripts/smoke-renderer-npm.cjs
