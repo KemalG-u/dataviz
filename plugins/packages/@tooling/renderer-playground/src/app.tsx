@@ -32,7 +32,22 @@ for (const [key, content] of Object.entries({ ...icons, ...CONTROL_ICONS })) {
   cacheStore.set(`public/build/img/icons/${key}.svg`, { content, status: 'loaded' });
 }
 
-const options = (LOCAL ? cases : cases.slice(0, live)).map(([label], value) => ({ label, value }));
+const options = (LOCAL ? cases : cases.slice(0, live)).map(({ group, label, description }, value) => ({
+  group,
+  label,
+  description,
+  value,
+}));
+
+// Combobox's built-in filter only searches labels.
+async function findExamples(query: string) {
+  const terms = query.toLowerCase().trim().split(/\s+/);
+  return options.filter(({ group, label, description }) => {
+    const text = [group, label, description].join(' ').toLowerCase();
+    return terms.every((term) => text.includes(term));
+  });
+}
+
 type Drafts = Map<number, string>;
 const pretty = (value: unknown) => JSON.stringify(value, null, 2);
 const time = (t: number) =>
@@ -301,9 +316,14 @@ function Example({ idx, select, drafts }: { idx: number; select: (idx: number) =
     <>
       <nav>
         <Stack alignItems="center" wrap="wrap">
-          <label htmlFor="case">Example</label>
+          <label htmlFor="case">{options[idx].group} example</label>
           <Box width="320px" maxWidth="100%">
-            <Combobox id="case" options={options} value={idx} onChange={(option) => select(option.value)} />
+            <Combobox
+              id="case"
+              options={findExamples}
+              value={options[idx]}
+              onChange={(option) => select(option.value)}
+            />
           </Box>
           <Button variant="secondary" onClick={() => reset.current()}>
             Reset example

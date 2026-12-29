@@ -12,13 +12,13 @@ test('every offline playground example produces a v1 renderer input', () => {
     const draft = config(i);
     assert.deepEqual(Object.keys(draft).sort(), ['panel', 'specVersion']);
     const data = snapshot(i);
-    assert.ok(validate({ ...draft, data, theme: 'dark' }), cases[i][0] + JSON.stringify(validate.errors));
+    assert.ok(validate({ ...draft, data, theme: 'dark' }), cases[i].label + JSON.stringify(validate.errors));
     for (const frame of data.results.A.frames) {
       const { values } = frame.data;
       assert.equal(values.length, frame.schema.fields.length);
       assert.ok(
         values.every((column) => column.length === values[0].length),
-        cases[i][0]
+        cases[i].label
       );
     }
   }
