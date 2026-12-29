@@ -10,7 +10,6 @@ import {
   GlobalStyles,
   Modal,
   Stack,
-  Switch,
   Text,
   TextArea,
   ThemeContext,
@@ -398,6 +397,7 @@ function Example({ idx, select, drafts }: { idx: number; select: (idx: number) =
 
 function Playground() {
   const [mode, setMode] = useState('dark');
+  const nextMode = mode === 'dark' ? 'light' : 'dark';
   const [idx, select] = useState(0);
   const [drafts] = useState(() => new Map<number, string>());
   const theme = useMemo(() => {
@@ -419,14 +419,33 @@ function Playground() {
                 v1 · Renderer {version}
               </Text>
             </Stack>
-            <Stack alignItems="center">
-              <label htmlFor="theme">Light theme</label>
-              <Switch
-                id="theme"
-                value={mode === 'light'}
-                onChange={() => setMode(mode === 'dark' ? 'light' : 'dark')}
-              />
-            </Stack>
+            <Button
+              variant="secondary"
+              tooltip={`Switch to ${nextMode} theme`}
+              onClick={() => setMode(nextMode)}
+              icon={
+                <svg
+                  aria-hidden="true"
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  {nextMode === 'light' ? (
+                    <>
+                      <circle cx="12" cy="12" r="4" />
+                      <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5" />
+                    </>
+                  ) : (
+                    <path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z" />
+                  )}
+                </svg>
+              }
+            />
           </Stack>
         </header>
         <Example key={idx} idx={idx} select={select} drafts={drafts} />
