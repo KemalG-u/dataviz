@@ -15,7 +15,7 @@ require('ts-node').register({
   skipProject: true,
   compilerOptions: { module: 'commonjs', target: 'es2022', esModuleInterop: true },
 });
-// Switch and Field validation use icons outside the renderer manifest.
+// Playground controls use icons outside the renderer manifest.
 const controlIcons = Object.fromEntries(
   ['check', 'exclamation-circle'].map((name) => {
     const url = new URL(`./dist/public/img/icons/unicons/${name}.svg`, import.meta.resolve('@grafana/ui/package.json'));
