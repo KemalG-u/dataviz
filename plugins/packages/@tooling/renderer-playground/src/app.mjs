@@ -268,7 +268,7 @@ async function load(change = false) {
   message('Loading…');
   try {
     let next;
-    if (idx === live) {
+    if (LOCAL && idx === live) {
       const res = await fetch('/live');
       if (!res.ok) {
         throw Error((await res.text()) + '. Check local Grafana or choose a local fixture.');
@@ -297,7 +297,7 @@ async function load(change = false) {
   }
 }
 $('version').textContent = 'Renderer ' + version;
-cases.forEach(([name], i) => $('case').add(new Option(name, String(i))));
+(LOCAL ? cases : cases.slice(0, live)).forEach(([name], i) => $('case').add(new Option(name, String(i))));
 $('case').onchange = () => {
   idx = Number($('case').value);
   load(true);

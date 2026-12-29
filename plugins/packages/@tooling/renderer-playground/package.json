@@ -3,7 +3,9 @@
   "private": true,
   "scripts": {
     "test:ci": "node --test renderer-playground.test.mjs",
-    "dev": "pnpm --filter @plugins/grafana-echarts run build:renderer-npm && node unpack.mjs && node src/server.mjs"
+    "dev": "pnpm run pack:renderer && node src/server.mjs",
+    "pack:renderer": "pnpm --filter @plugins/grafana-echarts run build:renderer-npm && node unpack.mjs",
+    "build:pages": "pnpm run pack:renderer && node src/pages.mjs"
   },
   "devDependencies": {
     "@codemirror/autocomplete": "6.20.3",
