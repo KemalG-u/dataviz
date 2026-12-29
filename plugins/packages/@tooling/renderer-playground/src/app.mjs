@@ -9,6 +9,7 @@ import { oneDark } from '@codemirror/theme-one-dark';
 import { format, getLocation, findNodeAtLocation, parseTree } from 'jsonc-parser';
 import { render, version } from '@grafana/viz-renderer/standalone';
 
+import { applyTheme } from './theme.mjs';
 import { readData } from './data.mjs';
 import { createInspector } from './inspector.mjs';
 import { cases, live, config, snapshot } from './examples.mjs';
@@ -22,7 +23,7 @@ let idx = 0,
   context,
   timer,
   generation = 0,
-  theme = 'dark',
+  theme = applyTheme('dark'),
   loading = false;
 const drafts = new Map();
 function sample(node, key) {
@@ -147,7 +148,7 @@ function complete(c) {
 }
 function message(status, error = '') {
   $('status').textContent = status;
-  $('status').classList.toggle('bad', !!error);
+  $('status').classList.toggle('is-error', !!error);
   $('problem').hidden = !error;
   $('problem').textContent = error;
 }
@@ -175,7 +176,7 @@ function draw() {
     if (draft?.specVersion !== 1 || !draft.panel?.type || 'data' in draft) {
       throw Error('Use specVersion 1 and panel.type. Edit query results in Edit or paste data.');
     }
-    const spec = { ...draft, data: context, theme };
+    const spec = { ...draft, data: context, theme: theme.colors.mode };
     invalidDraft = false;
     if (handle) {
       if (lastState) {
@@ -308,11 +309,11 @@ $('case').onchange = () => {
 $('reset').onclick = () => replace(pretty(config(idx)));
 $('refresh').onclick = () => load();
 $('theme').onclick = () => {
-  theme = theme === 'dark' ? 'light' : 'dark';
-  $('theme').setAttribute('aria-pressed', String(theme === 'light'));
-  $('theme').title = theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme';
-  document.documentElement.style.colorScheme = theme;
-  editor.dispatch({ effects: editorTheme.reconfigure(theme === 'dark' ? oneDark : []) });
+  const mode = theme.colors.mode === 'dark' ? 'light' : 'dark';
+  theme = applyTheme(mode);
+  $('theme').setAttribute('aria-pressed', String(mode === 'light'));
+  $('theme').title = mode === 'dark' ? 'Switch to light theme' : 'Switch to dark theme';
+  editor.dispatch({ effects: editorTheme.reconfigure(mode === 'dark' ? oneDark : []) });
   if (context) {
     inspect(context);
   }
