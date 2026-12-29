@@ -1,4 +1,4 @@
-import { applyFieldOverrides, createTheme, FieldType, toDataFrame } from '@grafana/data';
+import { applyFieldOverrides, FieldType, getThemeById, toDataFrame } from '@grafana/data';
 import { TableNG } from '@grafana/table';
 import { ThemeContext } from '@grafana/ui';
 import { createElement } from 'react';
@@ -19,7 +19,11 @@ export function createInspector(container) {
     const { clientWidth: width, clientHeight: height } = container;
     root.render(
       data && width && height
-        ? createElement(ThemeContext.Provider, { value: theme }, createElement(TableNG, { data, width, height }))
+        ? createElement(
+            ThemeContext.Provider,
+            { value: theme },
+            createElement(TableNG, { data, width, height, tableRefreshEnabled: true })
+          )
         : null
     );
   }
@@ -35,7 +39,8 @@ export function createInspector(container) {
       draw();
     },
     update(rows, mode) {
-      theme = createTheme({ colors: { mode } });
+      const base = getThemeById(`visual_refresh_${mode}`);
+      theme = { ...base, flags: { ...base.flags, visualDesignRefresh: true } };
       const field = (name, type, index, config) => ({ name, type, values: rows.map((row) => row[index]), config });
       [data] = applyFieldOverrides({
         data: [
