@@ -41,7 +41,7 @@ import { registerChordFill } from './chordFill';
 import { registerEdgeLabels } from './edgeLabels';
 import { registerHeatmapCellsShape } from './heatmapCellsShape';
 import { registerLinePlotGradients } from './plotGradient';
-import type { EChartsExtension, EChartsModules } from './initializeECharts.ts';
+import type { EChartsExtension, EChartsModules } from './initializeECharts';
 
 // All families available to the shared panel and the standalone renderer.
 // https://echarts.apache.org/handbook/en/basics/import
