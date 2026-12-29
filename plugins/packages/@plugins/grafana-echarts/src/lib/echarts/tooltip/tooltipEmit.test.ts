@@ -22,7 +22,7 @@ import { type ChartContext } from 'lib/echarts/charts/types';
 import { type EChartsType, init } from 'lib/echarts/echarts';
 import { type TooltipModel } from 'lib/echarts/tooltip/types';
 import { type PanelOptions } from 'types';
-import { buildPanelChartOption } from 'lib/echarts/options/panelOption';
+import { buildPanelChartOption, buildPanelPointerTooltip } from 'lib/echarts/options/panelOption';
 
 import { GRAPH_EDGES_WIDE, GRAPH_NODES_WIDE } from 'lib/echarts/relations/converters/contract';
 const timeRange: TimeRange = {
@@ -230,14 +230,13 @@ describe('tooltip emission through a real ECharts instance', () => {
     chart.dispose();
   });
 
-  it('line / All (axis): emits every series with per-row sources for the clicked-row footer', () => {
-    const { emitted, chart } = emitViaShowTip(makeContext([timeFrame()], 'line', TooltipDisplayMode.Multi), {
-      seriesIndex: 0,
-      dataIndex: 1,
-    });
+  it('line / All: the pointer tooltip gives every series with per-row sources for the clicked-row footer', () => {
+    const ctx = makeContext([timeFrame()], 'line', TooltipDisplayMode.Multi);
+    const { emitted, chart } = emitViaShowTip(ctx, { seriesIndex: 0, dataIndex: 1 });
+    // The native tooltip must not replace the rows of the pointer tooltip.
+    expect(emitted).toEqual([]);
 
-    expect(emitted).toHaveLength(1);
-    const [model] = emitted;
+    const model = buildPanelPointerTooltip(ctx)!(1783140694497, 0, Number)!;
     expect(model.header?.value).toMatch(/^2026-07-04 04:51:34$/);
     expect(model.rows.map((row) => row.label)).toEqual(['a', 'b']);
     // No single focused item at the model level...

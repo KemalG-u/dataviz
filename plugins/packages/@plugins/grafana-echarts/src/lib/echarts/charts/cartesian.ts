@@ -1,6 +1,6 @@
 import { getDuplicateFieldIssue, getFieldShapeIssue, getTextNumberIssue } from './dataShape';
 import { type DataFrame, type Field, getFieldDisplayName } from '@grafana/data';
-import { BarAlignment, StackingMode } from '@grafana/schema';
+import { BarAlignment, StackingMode, TooltipDisplayMode } from '@grafana/schema';
 import { type BarSeriesOption, type LineSeriesOption, type MarkLineComponentOption } from 'echarts';
 import {
   type CartesianAxisOption,
@@ -82,6 +82,7 @@ import { buildThresholdMarks } from 'lib/echarts/options/thresholds';
 import { getCartesianSeriesColor, getFieldValueFormatters, getValueFormatter } from 'lib/echarts/style';
 import { buildAnnotationTooltipModel } from 'lib/echarts/tooltip/annotation';
 import { indexedFormatterResolver, tooltipItemColor } from 'lib/echarts/tooltip/model';
+import { getPointerTooltipOption } from 'lib/echarts/tooltip/option';
 import { buildSyncedSeriesTooltip } from 'lib/echarts/tooltip/synced';
 import { getFieldMinMax } from 'lib/grafana/fields/fieldConfig';
 import { formatFieldValue, getXYTooltipRows, getXYTooltipSeries } from 'lib/grafana/xyTooltip';
@@ -876,6 +877,18 @@ export const cartesianChartModule: ChartModule = {
       rowOptions: { sort: ctx.options.tooltip?.sort, hideZeros: ctx.options.tooltip?.hideZeros },
       timeZone: ctx.timeZone,
     }));
+  },
+
+  // The All rows on a time axis. ECharts lists only the series with a point at the nearest time, and core lists each
+  // series at its own nearest point.
+  getPointerTooltip(ctx: CartesianContext) {
+    const tooltip =
+      ctx.options.tooltip?.mode === TooltipDisplayMode.Multi ? cartesianChartModule.getSyncedTooltip?.(ctx) : undefined;
+    return tooltip && ((time, _y, timeToX) => tooltip(time, timeToX));
+  },
+
+  getTooltipOption(ctx: CartesianContext) {
+    return cartesianChartModule.getPointerTooltip?.(ctx) && getPointerTooltipOption();
   },
 
   getOutsideDataRange(ctx: CartesianContext) {

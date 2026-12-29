@@ -211,6 +211,7 @@ export function timeSeriesSyncedSeries(ctx: CartesianContextWithOverlay): Synced
     color: sources[i].color,
     x: sources[i].xs,
     values: sources[i].values,
+    nulls: sources[i].isBar ? 'retain' : resolveFieldSpanNulls(field) === true ? 'remove' : 'expand',
   }));
 }
 

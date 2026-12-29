@@ -5,7 +5,7 @@ import { type EChartsType } from 'lib/echarts/echarts';
 import { isAnnotationGesture } from 'lib/echarts/annotationGestures';
 import { ANNOTATION_MARKER_SERIES_ID } from 'lib/echarts/options/annotationMarkers';
 import { flameGraphFrameId } from 'lib/echarts/options/flameGraph';
-import { plotValueAtPixel } from 'lib/echarts/plotArea';
+import { isInPlotArea, plotValueAtPixel } from 'lib/echarts/plotArea';
 import { isEmptyTooltipModel } from 'lib/echarts/tooltip/model';
 import { findHoveredPoint } from 'lib/echarts/tooltip/proximity';
 import { treemapDrillDownNodeId } from 'lib/echarts/treemapDrillDown';
@@ -616,7 +616,14 @@ export function useEChartsTooltip(
         return;
       }
       const value = plotValueAtPixel(chart, offset.x, offset.y);
-      const model = value ? resolve(value[0], value[1]) : null;
+      // https://echarts.apache.org/en/api.html#echartsInstance.convertToPixel
+      const xToPixel = (x: number) => Number(chart.convertToPixel({ xAxisIndex: 0 }, x));
+      const model = value ? resolve(value[0], value[1], xToPixel) : null;
+      // The pointer can be on its way from a marker to the tooltip of its annotation.
+      if (model == null && showsAnnotation()) {
+        scheduleHide();
+        return;
+      }
       cancelHide();
       if (model == null || isEmptyTooltipModel(model)) {
         update({ visible: false });
@@ -662,10 +669,7 @@ export function useEChartsTooltip(
 
       update({ position });
 
-      if (pointerTooltipRef.current != null) {
-        showPointerTooltip();
-        return;
-      }
+      showPointerTooltip();
 
       if (seriesPoints == null || seriesPoints.length === 0) {
         // Not a proximity-capable chart; ECharts' own hit-testing drives `sink`.
@@ -881,7 +885,12 @@ export function useEChartsTooltip(
         update({ position: livePositionRef.current, anchor: liveAnchorRef.current });
       }
 
-      if (pointerTooltipRef.current != null) {
+      // An annotation marker is out of the plot, and ECharts gives its tooltip.
+      const offset = liveOffsetRef.current;
+      if (pointerTooltipRef.current != null && offset != null && isInPlotArea(chart, offset.x, offset.y)) {
+        if (target?.seriesIndex != null) {
+          focusPoint(target);
+        }
         showPointerTooltip();
       } else if (target?.seriesIndex != null && !chart.isDisposed()) {
         // Re-asserting the highlight makes the marker owned by the (persistent)
