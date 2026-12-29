@@ -1,0 +1,373 @@
+import { getThemeById } from '@grafana/data';
+import {
+  Box,
+  Button,
+  Combobox,
+  Field,
+  Modal,
+  Stack,
+  Switch,
+  Text,
+  TextArea,
+  ThemeContext,
+  useTheme2,
+} from '@grafana/ui';
+import { render, version } from '@grafana/viz-renderer/standalone';
+import icons from '@grafana/viz-renderer/icons.json';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { cacheStore } from 'react-inlinesvg';
+
+import { Inspector, numericRows } from './Inspector.jsx';
+import { readData } from './data.mjs';
+import { createEditor } from './editor.mjs';
+import { cases, live, config, snapshot } from './examples.mjs';
+import logo from './logo.svg';
+
+// The editor and standalone renderer have separate Grafana UI icon caches.
+for (const [key, content] of Object.entries({ ...icons, ...CONTROL_ICONS })) {
+  cacheStore.set(`public/build/img/icons/${key}.svg`, { content, status: 'loaded' });
+}
+
+const options = (LOCAL ? cases : cases.slice(0, live)).map(([label], value) => ({ label, value }));
+const pretty = (value) => JSON.stringify(value, null, 2);
+const time = (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+function SnapshotModal({ data, onApply, onDismiss }) {
+  const input = useRef(null);
+  const [error, setError] = useState('');
+  function apply() {
+    try {
+      const value = JSON.parse(input.current.value);
+      const next = readData(value, data.range);
+      onApply(next, next === value ? 'Edited snapshot' : 'Imported frames');
+      onDismiss();
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+  return (
+    <Modal title="Query snapshot" isOpen onDismiss={onDismiss} initialFocus={-1}>
+      <Field
+        label="Data JSON"
+        description="Edit the snapshot or replace it with JSON from Grafana’s Inspect → JSON → DataFrame JSON (from Query)."
+        invalid={!!error}
+        error={error}
+      >
+        <TextArea
+          ref={input}
+          id="data"
+          defaultValue={pretty(data)}
+          spellCheck={false}
+          rows={16}
+          autoFocus
+          onFocus={(e) => e.target.select()}
+          style={{ fontFamily: 'monospace', maxHeight: '45vh' }}
+        />
+      </Field>
+      <Modal.ButtonRow>
+        <Button variant="secondary" onClick={onDismiss}>
+          Cancel
+        </Button>
+        <Button id="apply" onClick={apply}>
+          Apply data
+        </Button>
+      </Modal.ButtonRow>
+    </Modal>
+  );
+}
+
+function Preview({ doc, data, loading, error }) {
+  const chart = useRef(null);
+  const handle = useRef(null);
+  const {
+    colors: { mode },
+  } = useTheme2();
+  const [state, setState] = useState({});
+  const [problem, setProblem] = useState('');
+  useLayoutEffect(() => () => handle.current?.destroy(), []);
+  useEffect(() => {
+    if (!data || loading) return;
+    try {
+      const draft = JSON.parse(doc);
+      if (draft?.specVersion !== 1 || !draft.panel?.type || 'data' in draft) {
+        throw Error('Use specVersion 1 and panel.type. Edit query results in Edit or paste data.');
+      }
+      const spec = { ...draft, data, theme: mode };
+      if (handle.current) handle.current.update(spec);
+      else handle.current = render(chart.current, spec, { onState: setState });
+      setProblem('');
+    } catch (e) {
+      setProblem(e.message);
+    }
+  }, [doc, data, mode, loading]);
+  const failure = error || problem;
+  const message = failure || state.error?.message;
+  const labels = { ready: '● Ready', 'no-data': 'No data', error: 'Error' };
+  let label = labels[state.state] ?? 'Rendering…';
+  if (failure) label = state.state ? 'Last valid preview' : 'Cannot render';
+  if (loading) label = 'Loading…';
+  return (
+    <Panel>
+      <Bar title="Preview">
+        <Text role="status" color={message ? 'error' : 'success'} variant="bodySmall">
+          {label}
+        </Text>
+      </Bar>
+      {message && (
+        <Box padding={1} role="alert">
+          <Text color="error">{message}</Text>
+        </Box>
+      )}
+      <div className="panel-body" ref={chart} />
+    </Panel>
+  );
+}
+
+function Panel({ children }) {
+  return (
+    <Box
+      element="section"
+      display="flex"
+      direction="column"
+      minWidth={0}
+      minHeight={0}
+      backgroundColor="primary"
+      borderStyle="solid"
+      borderColor="weak"
+      borderRadius="default"
+    >
+      {children}
+    </Box>
+  );
+}
+
+function Bar({ title, children }) {
+  return (
+    <Box padding={1}>
+      <Stack alignItems="center" wrap="wrap" justifyContent="space-between">
+        <Text weight="medium">{title}</Text>
+        {children}
+      </Stack>
+    </Box>
+  );
+}
+
+function Configuration({ idx, drafts, onChange, resetRef }) {
+  const container = useRef(null);
+  const editor = useRef(null);
+  const theme = useTheme2();
+  const [cursor, setCursor] = useState('Ln 1 · Col 1');
+  const [feedback, setFeedback] = useState('');
+  useLayoutEffect(() => {
+    let timer;
+    const view = createEditor(
+      container.current,
+      idx,
+      drafts.get(idx) ?? pretty(config(idx)),
+      (text) => {
+        drafts.set(idx, text);
+        clearTimeout(timer);
+        timer = setTimeout(() => onChange(text), 180);
+      },
+      setCursor
+    );
+    editor.current = view;
+    resetRef.current = () => view.replace(pretty(config(idx)));
+    return () => {
+      clearTimeout(timer);
+      view.destroy();
+    };
+  }, [idx, drafts, onChange, resetRef]);
+  useLayoutEffect(() => editor.current.setTheme(theme), [theme]);
+  useEffect(() => {
+    if (!feedback) return;
+    const timer = setTimeout(() => setFeedback(''), 1500);
+    return () => clearTimeout(timer);
+  }, [feedback]);
+  function format() {
+    try {
+      editor.current.replace(pretty(JSON.parse(editor.current.text())));
+    } catch {
+      setFeedback('Invalid JSON');
+    }
+  }
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(editor.current.text());
+      setFeedback('Copied');
+    } catch {
+      setFeedback('Copy failed');
+    }
+  }
+  return (
+    <Panel>
+      <Bar title="Panel configuration">
+        <Stack>
+          <Button size="sm" variant="secondary" onClick={format}>
+            Format
+          </Button>
+          <Button size="sm" variant="secondary" onClick={copy}>
+            Copy
+          </Button>
+        </Stack>
+      </Bar>
+      <div className="panel-body" ref={container} />
+      <Box padding={1}>
+        <Stack justifyContent="space-between" wrap="wrap">
+          <Text variant="bodySmall" color="secondary">
+            Ctrl Space · Suggestions · Tab · Accept
+          </Text>
+          <Text variant="bodySmall" color="secondary">
+            {feedback || cursor}
+          </Text>
+        </Stack>
+      </Box>
+    </Panel>
+  );
+}
+
+async function loadExample(idx, signal) {
+  if (LOCAL && idx === live) {
+    const res = await fetch('/live', { signal });
+    if (!res.ok) throw Error((await res.text()) + '. Check local Grafana or choose a local fixture.');
+    return res.json();
+  }
+  return snapshot(idx);
+}
+
+function Example({ idx, select, drafts }) {
+  const reset = useRef(null);
+  const [doc, setDoc] = useState(() => drafts.get(idx) ?? pretty(config(idx)));
+  const [editing, setEditing] = useState(false);
+  const [refresh, setRefresh] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [{ data, rows, source }, setSnapshot] = useState({});
+  function apply(data, source) {
+    setSnapshot({ data, source, rows: numericRows(data) });
+    setError('');
+  }
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    setLoading(true);
+    setError('');
+    loadExample(idx, signal)
+      .then((next) => {
+        if (!signal.aborted) apply(next, idx === live ? 'Grafana TestData · Random walk' : 'Local fixture');
+      })
+      .catch((e) => {
+        if (!signal.aborted) setError(e.message);
+      })
+      .finally(() => {
+        if (!signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [idx, refresh]);
+  return (
+    <>
+      <nav>
+        <Stack alignItems="center" wrap="wrap">
+          <label htmlFor="case">Example</label>
+          <Box width="320px" maxWidth="100%">
+            <Combobox id="case" options={options} value={idx} onChange={(option) => select(option.value)} />
+          </Box>
+          <Button variant="secondary" onClick={() => reset.current()}>
+            Reset example
+          </Button>
+          <Button disabled={loading} onClick={() => setRefresh((n) => n + 1)}>
+            Refresh data
+          </Button>
+        </Stack>
+      </nav>
+      <main className="l-workspace">
+        <div className="l-editor">
+          <Configuration idx={idx} drafts={drafts} onChange={setDoc} resetRef={reset} />
+        </div>
+        <aside className="l-results">
+          <Preview doc={doc} data={data} loading={loading} error={error} />
+          <Panel>
+            <Bar title="Data frames">
+              <Button
+                id="raw"
+                size="sm"
+                variant="secondary"
+                disabled={loading || !data}
+                onClick={() => setEditing(true)}
+              >
+                Edit or paste data
+              </Button>
+            </Bar>
+            {data && (
+              <>
+                <Box paddingX={1}>
+                  <Text variant="bodySmall" color="secondary">
+                    {rows.length} numeric fields · {source} / {time(data.range.from)} – {time(data.range.to)}
+                  </Text>
+                </Box>
+                <Inspector rows={rows} />
+              </>
+            )}
+          </Panel>
+        </aside>
+      </main>
+      {editing && <SnapshotModal data={data} onApply={apply} onDismiss={() => setEditing(false)} />}
+    </>
+  );
+}
+
+function Playground() {
+  const [mode, setMode] = useState('dark');
+  const [idx, select] = useState(0);
+  const [drafts] = useState(() => new Map());
+  const theme = useMemo(() => {
+    const base = getThemeById(`visual_refresh_${mode}`);
+    return { ...base, flags: { ...base.flags, visualDesignRefresh: true } };
+  }, [mode]);
+  const { background, text } = theme.colors;
+  return (
+    <ThemeContext.Provider value={theme}>
+      <link rel="icon" href={logo} />
+      <div
+        className="l-page"
+        style={{
+          colorScheme: mode,
+          background: background.canvas,
+          color: text.primary,
+        }}
+      >
+        <header>
+          <Stack justifyContent="space-between" alignItems="center" wrap="wrap">
+            <Stack alignItems="center">
+              <img src={logo} width="34" height="34" alt="" />
+              <Text element="h1" variant="h4">
+                Viz spec playground
+              </Text>
+              <Text color="secondary" variant="bodySmall">
+                v1 · Renderer {version}
+              </Text>
+            </Stack>
+            <Stack alignItems="center">
+              <label htmlFor="theme">Light theme</label>
+              <Switch
+                id="theme"
+                value={mode === 'light'}
+                onChange={() => setMode(mode === 'dark' ? 'light' : 'dark')}
+              />
+            </Stack>
+          </Stack>
+        </header>
+        <Example key={idx} idx={idx} select={select} drafts={drafts} />
+      </div>
+    </ThemeContext.Provider>
+  );
+}
+
+// Load before the first canvas measurement.
+await Promise.allSettled([400, 500, 600].map((weight) => document.fonts.load(weight + ' 14px Inter')));
+const root = createRoot(document.getElementById('root'));
+root.render(<Playground />);
+window.addEventListener('pagehide', (e) => {
+  if (!e.persisted) root.unmount();
+});
