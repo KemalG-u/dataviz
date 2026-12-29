@@ -3,6 +3,7 @@ interface Example {
   label: string;
   description: string;
   kind: keyof typeof panels;
+  dataSource?: 'testdata';
   unit?: string;
   names?: string[];
 }
@@ -143,9 +144,14 @@ export const cases: Example[] = [
     kind: 'stateTimeline',
   },
   { group: 'Status history', label: 'Health checks', description: 'Readiness at each sample', kind: 'statusHistory' },
-  { group: 'Line', label: 'Grafana TestData', description: 'Random walk from local Grafana', kind: 'line' },
+  {
+    group: 'Line',
+    label: 'Grafana TestData',
+    description: 'Random walk from local Grafana',
+    kind: 'line',
+    dataSource: 'testdata',
+  },
 ];
-export const live = cases.length - 1;
 export const panels = {
   line: { type: 'grafana-echartscartesian-panel', options: { seriesType: 'line' } },
   bar: { type: 'grafana-echartscartesian-panel', options: { seriesType: 'bar' } },
