@@ -69,15 +69,17 @@ export function buildTimeSeriesLegendItems(
     percentFields
   );
   const rightAxis = new Set(refs.filter((_, i) => sides[i] === 'right').map((ref) => ref.field));
+  const numberX = !framesHaveTimeField(series);
 
   return refs.map(({ field, frameIndex, fieldIndex, label }) => ({
     label,
     fieldName: label,
-    color: getCartesianSeriesColor(field, series, theme, !framesHaveTimeField(series)),
+    color: getCartesianSeriesColor(field, series, theme, numberX),
     yAxis: rightAxis.has(field) ? 2 : 1,
     // Kept in the legend when hidden from the viz so it can be toggled back.
     disabled: hidden.has(label),
-    data: unlistedIf(isHiddenFromLegend(field)),
+    // On a number x axis, a field that an override hides from the viz is not a series, as core XY chart.
+    data: unlistedIf(isHiddenFromLegend(field) || (numberX && isSeriesHiddenByName(fieldConfig, label))),
     getItemKey: () => `${frameIndex}-${fieldIndex}`,
     getDisplayValues: () => getCalcDisplayValues(calcs, field, theme, timeZone),
   }));
@@ -128,11 +130,11 @@ function isHiddenFromLegend(field: Field): boolean {
   return getFieldConfigFromField(field).custom?.hideFrom?.legend === true;
 }
 
-/** `VizLegendItem.data` of an item that `hideFrom.legend` removes from the legend. */
+/** `VizLegendItem.data` of an item that "Hide in area" removes from the legend. */
 const UNLISTED = { hideFromLegend: true };
 
 /**
- * The `data` of a legend item: the {@link UNLISTED} mark when `hideFrom.legend` applies.
+ * The `data` of a legend item: the {@link UNLISTED} mark when "Hide in area" removes the item.
  * The builders keep the item, because the visibility toggle writes "hide all except these
  * names" and thus needs the name of each series. A name that is not in the list is hidden
  * from the chart on the next legend click.
@@ -141,7 +143,7 @@ export function unlistedIf(hideFromLegend: boolean | undefined): typeof UNLISTED
   return hideFromLegend ? UNLISTED : undefined;
 }
 
-/** The items that the legend shows: all but the items with `hideFrom.legend`. */
+/** The items that the legend shows: all but the {@link UNLISTED} items. */
 export function listedLegendItems(items: VizLegendItem[]): VizLegendItem[] {
   return items.filter((item) => item.data !== UNLISTED);
 }

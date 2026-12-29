@@ -239,7 +239,8 @@ byValue + bySeries).
     for each mark. On a scatter chart with more than 3,000 points, the emphasis changes only the color
     (`hoverLayerThreshold`).
 - **Hide in area** has three toggles, as core. `viz` removes the series from the
-  chart, and the series stays grey in the legend. `legend` removes the legend
+  chart, and the series stays grey in the legend (not on a number x axis, see
+  [xychart.md](./xychart.md)). `legend` removes the legend
   item. `tooltip` removes the tooltip row. A click on a legend item sets the
   same `viz` state.
 - **Annotations** draw on the time axis (line, bar and scatter) and on the candlestick
