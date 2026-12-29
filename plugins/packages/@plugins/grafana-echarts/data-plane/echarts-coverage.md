@@ -132,7 +132,7 @@ All three are **hand-built only** — `getInitialData` reads `option.data`/`node
 literally and never goes through `getSource()`, so an ECharts `dataset` is invisible to
 them and a converter must emit arrays.
 
-The heatmap and timeline families both register `CustomChart`.
+Several chart families register `CustomChart`.
 The binned heatmap renders through it (`src/lib/echarts/options/binnedHeatmap.ts`),
 and `resolveChartModule('custom')` routes to the timeline family, whose state
 timeline and status history draw their bars with it.
@@ -230,8 +230,8 @@ series is reserved for the genuine category x category case,
 the opposite of the OHLC ordering every financial datasource emits.
 
 The plugin resolves this by reordering at build time:
-`src/lib/echarts/converters/multiValueCartesian.ts` looks fields up by name
-(`CANDLESTICK_FIELDS = ['open', 'high', 'low', 'close']`) and then emits
+`src/lib/echarts/converters/multiValueCartesian.ts` looks up a field for each of
+`CANDLESTICK_FIELDS = ['open', 'high', 'low', 'close']` and then emits
 `rowValues([open, close, low, high], row)`.
 
 If the plugin ever moves to `dataset`, the columns do **not** need reordering —
