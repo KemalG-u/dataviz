@@ -2,8 +2,9 @@ import { type AbsoluteTimeRange, type FieldConfigSource } from '@grafana/data';
 import { TooltipDisplayMode } from '@grafana/schema';
 import { usePanelContext } from '@grafana/ui';
 import { timeAtPixel, timeAtSingleAxisPixel } from 'lib/echarts/annotationGestures';
-import { isMultiValueSeriesType } from 'lib/echarts/charts/narrowing';
+import { isMultiValueSeriesType, isNumberXScatter } from 'lib/echarts/charts/narrowing';
 import { type ChartContext, type ChartModule } from 'lib/echarts/charts/types';
+import { framesHaveTimeField } from 'lib/echarts/converters/frames';
 import { type EChartsType, init } from 'lib/echarts/echarts';
 import {
   buildPanelPointerTooltip,
@@ -35,6 +36,7 @@ import { type PlacedAnnotationDraft, useAnnotationGestures } from './hooks/useAn
 import { useTreemapDrillDown } from './hooks/useTreemapDrillDown';
 import { useFlameGraphZoom } from './hooks/useFlameGraphZoom';
 import { useBrushTimeZoom } from './hooks/useBrushTimeZoom';
+import { useXYZoom } from './hooks/useXYZoom';
 import { useTimeAxisPan } from './hooks/useTimeAxisPan';
 import { useDoubleClickZoomOut } from './hooks/useDoubleClickZoomOut';
 import { useTouchGestures } from './hooks/useTouchGestures';
@@ -289,10 +291,17 @@ export const EChart: React.FC<Props> = ({
   );
   const canAnnotate = timeAxis && canAddAnnotations?.() === true;
   const selection = useMemo(() => chartModule.getBrushSelection?.(chartContext), [chartContext, chartModule]);
+  // A drag on a chart with a number x axis zooms its axes, and not the time range.
+  const numberX = useMemo(
+    () => isNumberXScatter(chartContext.seriesType, framesHaveTimeField(chartContext.frames)),
+    [chartContext]
+  );
+  const zoom = useXYZoom(!isPreview && numberX && pan !== null ? chart : null, chartContext, yAxesRef);
   useChartOption(chart, chartContext, {
     // With no pan (a busy host), the brush stays for the ctrl/cmd drag of an annotation.
     brushEnabled: pan !== null || canAnnotate,
-    brushType: selection?.brushType,
+    brushType: numberX ? 'rect' : selection?.brushType,
+    zoom,
     isGrafanaLegend,
     plotWidth,
     plotHeight,
@@ -394,7 +403,7 @@ export const EChart: React.FC<Props> = ({
 
   // With no pan, the brush is only for an annotation drag: the handler clears the selection and does not zoom.
   useBrushTimeZoom(
-    isPreview || (pan === null && !canAnnotate) ? null : chart,
+    isPreview || numberX || (pan === null && !canAnnotate) ? null : chart,
     pan === null ? ignoreTimeRange : onChangeTimeRange,
     annotationGestureRef,
     selection,

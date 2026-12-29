@@ -53,6 +53,7 @@ import {
   type MultiValueSeriesType,
   type SeriesType,
 } from 'editor/types';
+import { type XYZoom } from 'lib/echarts/axes/types';
 import { type BrushSelection } from 'lib/echarts/timeBrush';
 import {
   type PointerTooltip,
@@ -180,6 +181,8 @@ export interface BaseOptionParts {
   plotTop?: number;
   /** The frame that the user zoomed into, in a chart with `ChartModule.getViewport` (`useFlameGraphZoom`). */
   viewRoot?: string;
+  /** The limits of the axes after a drag zoom (`useXYZoom`). A new value builds the option again. */
+  zoom?: XYZoom;
   /**
    * The time under the pointer, for a family whose tooltip has to find the
    * hovered point itself. The theme river draws one graphic for a whole layer, so

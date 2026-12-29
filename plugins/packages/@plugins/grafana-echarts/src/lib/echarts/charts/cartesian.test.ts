@@ -907,6 +907,54 @@ describe('cartesian scatter: number x axis, X field of the axis (#1065)', () => 
   });
 });
 
+describe('cartesian scatter: number x axis, settings of the X field (#1068)', () => {
+  const xyFrame = (name: string, custom = {}, values: Array<number | null> = [1, 2]) =>
+    toDataFrame({
+      fields: [
+        { name, type: FieldType.number, values, config: { custom } },
+        { name: `${name} y`, type: FieldType.number, values: values.map(() => 5) },
+      ],
+    });
+  const xAxisOf = (frames: DataFrame[]) =>
+    build(context(frames, {}, 'scatter')).xAxis as { name?: string; position: string; axisLabel: { width?: number } };
+
+  it.each([
+    [['cpu idle A', 'cpu idle B'], 'cpu idle'],
+    [['web request time', 'db time'], 'time'],
+    [['cpu', 'cpu idle'], 'cpu'],
+    [['cpu', 'cpu'], 'cpu'],
+    [['foo', 'bar'], undefined],
+  ])('names the axis of the X fields %j with their common part', (names, expected) => {
+    expect(xAxisOf(names.map((name) => xyFrame(name))).name).toBe(expected);
+  });
+
+  it('takes the Label and the other settings from the X field of the first series', () => {
+    const frames = [xyFrame('a', { axisLabel: 'First' }), xyFrame('b', { axisLabel: 'Second' })];
+    expect(xAxisOf(frames).name).toBe('First');
+  });
+
+  it('stays at the bottom with Placement Right, and ignores Width, as core', () => {
+    const axis = xAxisOf([xyFrame('a', { axisPlacement: AxisPlacement.Right, axisWidth: 20 })]);
+    expect(axis.position).toBe('bottom');
+    expect(axis.axisLabel.width).toBeUndefined();
+  });
+
+  it('puts the points of each series at the symlog positions of the axis, and keeps an empty X cell', () => {
+    const scaleDistribution = { type: ScaleDistribution.Symlog, log: 10, linearThreshold: 2 };
+    const frames = [xyFrame('a', { scaleDistribution }, [-40, null, 9000]), xyFrame('b')];
+    const [first, second] = build(context(frames, {}, 'scatter')).series as Array<{ data: unknown[] }>;
+    expect(first.data).toEqual([
+      [toSymlog(-40, 2), 5],
+      [null, 5],
+      [toSymlog(9000, 2), 5],
+    ]);
+    expect(second.data).toEqual([
+      [toSymlog(1, 2), 5],
+      [toSymlog(2, 2), 5],
+    ]);
+  });
+});
+
 describe('cartesian scatter: tooltip of a point on the number x axis (#1067)', () => {
   const xyFrame = () =>
     toDataFrame({
