@@ -16,55 +16,9 @@ body {
     sans-serif;
 }
 
-.l-page {
-  display: flex;
-  flex-direction: column;
-  height: 100dvh;
-  gap: 16px;
-  padding: 16px;
-}
-
-.l-workspace,
-.l-results {
-  display: grid;
-  min-height: 0;
-  gap: 16px;
-}
-
-.l-workspace {
-  grid-template-columns: minmax(350px, 41fr) minmax(420px, 59fr);
-  flex: 1;
-}
-
-.l-results {
-  grid-template-rows: minmax(260px, 1fr) minmax(170px, 31%);
-  min-width: 0;
-}
-
-.l-editor {
-  display: grid;
-  min-height: 0;
-}
-
 .panel-body {
   flex: 1;
   min-height: 0;
   overflow: hidden;
   border-radius: inherit;
-}
-
-@media (max-width: 850px) {
-  .l-page {
-    height: auto;
-    padding: 10px;
-  }
-  .l-workspace {
-    grid-template-columns: 100%;
-  }
-  .l-editor {
-    height: 58vh;
-  }
-  .l-results {
-    height: 710px;
-  }
 }
