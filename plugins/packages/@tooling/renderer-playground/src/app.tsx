@@ -311,7 +311,7 @@ function Example({ idx, select, drafts }: { idx: number; select: (idx: number) =
     <>
       <nav>
         <Stack alignItems="center" wrap="wrap">
-          <label htmlFor="case">{options[idx].group} example</label>
+          <label htmlFor="case">Scenario</label>
           <Box width="320px" maxWidth="100%">
             <Combobox
               id="case"
