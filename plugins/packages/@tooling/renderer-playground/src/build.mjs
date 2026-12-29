@@ -46,7 +46,6 @@ export async function build(path, local) {
                 },
               },
             },
-            { test: /logo\.svg$/, type: 'asset/inline' },
           ],
         },
         mode: local ? 'development' : 'production',
@@ -76,6 +75,7 @@ export async function build(path, local) {
   });
   for (const [file, source] of Object.entries({
     'index.html': './index.html',
+    'logo.svg': './logo.svg',
     'style.css': './style.css',
     'inter.woff2': import.meta.resolve('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2'),
     'standalone.js': import.meta.resolve('@grafana/viz-renderer/standalone'),

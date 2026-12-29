@@ -14,6 +14,7 @@ try {
   await build(path, true);
   for (const [file, type] of Object.entries({
     'index.html': 'text/html',
+    'logo.svg': 'image/svg+xml',
     'style.css': 'text/css',
     'inter.woff2': 'font/woff2',
     'standalone.js': 'text/javascript',
