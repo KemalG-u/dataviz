@@ -153,6 +153,25 @@ As in core `getStackingGroups`, a stack holds only fields with the same unit (th
 unit goes on its own y-axis and does not stack on the fields of the other unit. Tests:
 `stacking.integration.test.tsx`, `timeSeries.test.ts`.
 
+## Presets
+
+Open Panel styles in the panel editor to select a preset ([presets.ts](../presets.ts)). The presets have the names,
+the values and the data rules of the core Time series presets. Data with a time field gets these presets:
+
+| Data                           | Presets                                                    |
+| ------------------------------ | ---------------------------------------------------------- |
+| One frame, less than 80 rows   | Single fill, Smooth scheme, Dashed threshold and Step fill |
+| One frame, 80 rows or more     | Line fill, Line hue, Line scheme and Threshold scheme      |
+| More frames, less than 80 rows | Lines with points, Stacked lines and Stacked bars          |
+| More frames, 80 rows or more   | Lines with points, Stacked lines and Stacked 100%          |
+
+The core presets Bars and Bars scheme are left out: they set a gradient, and a bar series draws none. A preset sets
+the series type, the style options and the color scheme. It clears the line, fill, point, bar width and stacking
+values of the field defaults, because a field value wins over the panel option. It keeps the field overrides.
+Grafana replaces the full `performance` object, so a preset sets the Advanced option Downsampling to on again. A
+candlestick or box plot frame gets no preset. Tests: `presets.test.ts`. Dashboard:
+[cartesian-presets.json](../../../../provisioning/dashboards/cartesian/cartesian-presets.json).
+
 ## Standard (field-config) options
 
 Both core Time series and this module keep the full standard field-config set
@@ -367,7 +386,7 @@ byValue + bySeries).
 ## ECharts API support
 
 High-level [ECharts option](https://echarts.apache.org/en/option.html) components
-used by this render path. See [echarts.ts](../../../lib/echarts/echarts.ts) for
+used by this render path. See [cartesian.ts](../../../lib/echarts/families/cartesian.ts) for
 the registered runtime surface.
 
 | ECharts API                                                                                    | Status          | Notes                                                                                                                                                                                                                                        |
