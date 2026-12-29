@@ -20,6 +20,13 @@ require('ts-node').register({
   skipProject: true,
   compilerOptions: { module: 'commonjs', target: 'es2022', esModuleInterop: true },
 });
+// Switch and Field validation use icons outside the renderer manifest.
+const controlIcons = Object.fromEntries(
+  ['check', 'exclamation-circle'].map((name) => {
+    const url = new URL(`./dist/public/img/icons/unicons/${name}.svg`, import.meta.resolve('@grafana/ui/package.json'));
+    return [`unicons/${name}`, readFileSync(url, 'utf8')];
+  })
+);
 const harness = require('../../../@plugins/grafana-echarts/webpack.renderer-harness.config.ts').default();
 
 async function buildEditor() {
@@ -29,14 +36,36 @@ async function buildEditor() {
       webpack(
         {
           ...harness,
+          module: {
+            rules: [
+              ...harness.module.rules,
+              {
+                test: /\.jsx$/,
+                exclude: /node_modules/,
+                use: {
+                  loader: 'swc-loader',
+                  options: {
+                    jsc: {
+                      parser: { syntax: 'ecmascript', jsx: true },
+                      transform: { react: { runtime: 'automatic' } },
+                    },
+                  },
+                },
+              },
+              { test: /logo\.svg$/, type: 'asset/inline' },
+            ],
+          },
           mode: 'development',
           devtool: false,
-          entry: fileURLToPath(new URL('app.mjs', import.meta.url)),
+          entry: fileURLToPath(new URL('app.jsx', import.meta.url)),
           output: { ...harness.output, path, filename: 'app.js' },
           experiments: { outputModule: true },
           externalsType: 'module',
           externals: { '@grafana/viz-renderer/standalone': './standalone.js' },
-          plugins: [...harness.plugins, new webpack.DefinePlugin({ SCHEMA: JSON.stringify(root) })],
+          plugins: [
+            ...harness.plugins,
+            new webpack.DefinePlugin({ SCHEMA: JSON.stringify(root), CONTROL_ICONS: JSON.stringify(controlIcons) }),
+          ],
         },
         (error, stats) => {
           if (error || stats.hasErrors()) {
