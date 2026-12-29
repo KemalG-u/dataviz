@@ -1,7 +1,6 @@
 {
   "extends": "./.config/tsconfig.json",
   "compilerOptions": {
-    "allowImportingTsExtensions": true,
     // `paths` replaces the `paths` of `.config/tsconfig.json`, so `*` is here again.
     // The `.d.ts` files of `@grafana/ui` and `@grafana/data` import `react` but do not declare `@types/react`.
     // Without these entries, tsc gives them the hoisted `@types/react` of another workspace package (React 18),

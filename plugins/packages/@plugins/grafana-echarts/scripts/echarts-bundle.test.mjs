@@ -21,7 +21,10 @@ test('a custom ECharts initializer bundles only the selected Grafana extensions'
     mode: 'production',
     entry,
     output: { path: dir, filename: '[name].js', library: { type: 'commonjs2' } },
-    resolve: { modules: [resolve('src/lib/echarts'), resolve('node_modules'), 'node_modules'] },
+    resolve: {
+      extensions: ['.ts', '.js'],
+      modules: [resolve('src/lib/echarts'), resolve('node_modules'), 'node_modules'],
+    },
     module: {
       rules: [{ test: /\.ts$/, loader: 'swc-loader', options: { jsc: { parser: { syntax: 'typescript' } } } }],
     },
