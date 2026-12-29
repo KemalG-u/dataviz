@@ -5,6 +5,7 @@ import schema from '@grafana/viz-contract/schemas/viz-spec.schema.json' with { t
 import { readData } from './src/data.ts';
 import { cases, config, snapshot } from './src/examples.ts';
 import { root } from './src/schema.ts';
+import { workloads } from './src/performance.ts';
 
 test('only Grafana TestData has a live data source', () => {
   assert.deepEqual(
@@ -71,4 +72,45 @@ test('a single untimed frame uses the current range and rejects mismatched colum
   assert.deepEqual(data.results.A.frames, [frame]);
   assert.throws(() => readData({ ...frame, data: { values: [] } }), /column/);
   assert.throws(() => readData({ series: [] }), /DataFrame JSON/);
+});
+
+test('large line and scatter inputs retain all samples before renderer limits', () => {
+  for (const [name, width, length] of [
+    ['wide', 500, 1000],
+    ['deep', 20, 5000],
+    ['downsample', 1, 100000],
+    ['scatter', 1, 5000],
+  ] as const) {
+    const [frame] = workloads[name](0, 21_600_000);
+    assert.equal(frame.data.values.length, width + 1);
+    assert.ok(frame.data.values.every((column) => column.length === length));
+  }
+  const [chain] = workloads.stack();
+  assert.equal(chain.data.values[0].at(-1), 2499);
+});
+
+test('heatmap workloads include dense cells and a sparse first gap wider than the interval', () => {
+  const [dense] = workloads.dense(0, 21_600_000);
+  assert.equal(dense.data.values[0].length, 500_000);
+  assert.equal(new Set<number | string>(dense.data.values[0]).size, 1000);
+  assert.equal(new Set<number | string>(dense.data.values[1]).size, 500);
+  const [sparse] = workloads.sparse(0, 21_600_000);
+  const [time, lower, upper] = sparse.data.values;
+  assert.ok(time.length > 100_000 && time.length < 110_000);
+  assert.equal(sparse.schema.fields[0].config?.interval, 30000);
+  assert.deepEqual([...new Set<number | string>(time)].slice(0, 3), [30000, 90000, 120000]);
+  assert.ok(lower.every((value, i) => value < upper[i]));
+});
+
+test('Prometheus buckets arrive in descending order with cumulative counts', () => {
+  const index = cases.findIndex((item) => item.workload === 'histogram');
+  assert.partialDeepStrictEqual(config(index).panel, { targets: [{ refId: 'A', format: 'heatmap' }] });
+  const frames = workloads.histogram(0, 21_600_000);
+  assert.equal(frames.length, 64);
+  assert.equal(frames[0].schema.fields[1].labels?.le, '+Inf');
+  for (const [i, frame] of frames.entries()) {
+    assert.equal(frame.schema.meta?.type, 'timeseries-multi');
+    assert.equal(frame.data.values[1].length, 1000);
+    if (i > 0) assert.ok(frame.data.values[1].every((n, j) => n <= frames[i - 1].data.values[1][j]));
+  }
 });

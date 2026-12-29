@@ -1,8 +1,11 @@
+import { workloads } from './performance.ts';
+
 interface Example {
   group: string;
   label: string;
   description: string;
   kind: keyof typeof panels;
+  workload?: keyof typeof workloads;
   dataSource?: 'testdata';
   unit?: string;
   names?: string[];
@@ -146,6 +149,62 @@ export const cases: Example[] = [
   { group: 'Status history', label: 'Health checks', description: 'Readiness at each sample', kind: 'statusHistory' },
   {
     group: 'Line',
+    kind: 'line',
+    label: '500 series',
+    description: 'Performance: 1,000 points each, first 50 drawn',
+    workload: 'wide',
+  },
+  {
+    group: 'Line',
+    kind: 'line',
+    label: '20 long series',
+    description: 'Performance: 5,000 points per series',
+    workload: 'deep',
+  },
+  {
+    group: 'Line',
+    kind: 'line',
+    label: '100k points',
+    description: 'Performance: LTTB sampling with spikes',
+    workload: 'downsample',
+  },
+  {
+    group: 'Scatter',
+    kind: 'scatter',
+    label: '5k points',
+    description: 'Performance: large-mode scatter',
+    workload: 'scatter',
+  },
+  {
+    group: 'Heatmap',
+    kind: 'heatmap',
+    label: '500k dense cells',
+    description: 'Performance: 1,000 columns × 500 rows',
+    workload: 'dense',
+  },
+  {
+    group: 'Heatmap',
+    kind: 'heatmap',
+    label: 'Sparse exponential buckets',
+    description: 'Performance: ~100k cells with time gaps',
+    workload: 'sparse',
+  },
+  {
+    group: 'Heatmap',
+    kind: 'heatmap',
+    label: 'Prometheus histogram',
+    description: 'Performance: 64 cumulative buckets × 1,000',
+    workload: 'histogram',
+  },
+  {
+    group: 'Flame graph',
+    kind: 'flamegraph',
+    label: 'Deep recursion',
+    description: 'Performance: 2,500 stack levels',
+    workload: 'stack',
+  },
+  {
+    group: 'Line',
     label: 'Grafana TestData',
     description: 'Random walk from local Grafana',
     kind: 'line',
@@ -192,12 +251,24 @@ export const panels = {
 };
 
 export function config(i: number) {
-  return { specVersion: 1, panel: structuredClone(panels[cases[i].kind]) };
+  const { kind, workload } = cases[i];
+  const panel = structuredClone(panels[kind]);
+  if (workload === 'histogram')
+    return { specVersion: 1, panel: { ...panel, targets: [{ refId: 'A', format: 'heatmap' }] } };
+  return { specVersion: 1, panel };
 }
 
 export function snapshot(i: number) {
-  const to = Date.now(),
-    from = to - 3600000;
+  const { workload } = cases[i];
+  const to = Date.now();
+  const from = to - (workload ? 6 : 1) * 3600000;
+  if (workload) {
+    return {
+      range: { from, to },
+      capturedAt: to,
+      results: { A: { status: 200, frames: workloads[workload](from, to) } },
+    };
+  }
   const ticks = Array.from({ length: 121 }, (_, n) => from + n * 30000);
   const fields: Column[] = [{ name: 'Time', type: 'time', config: {}, values: ticks }];
   const { unit = 'short', names = [], kind } = cases[i];

@@ -17,7 +17,7 @@ export function numericRows(data: Snapshot) {
           rows.push([
             refId,
             field.name,
-            values.filter((v) => v != null).length,
+            values.reduce<number>((count, v) => (v == null ? count : count + 1), 0),
             typeof latest === 'number' ? latest : null,
           ]);
         }
