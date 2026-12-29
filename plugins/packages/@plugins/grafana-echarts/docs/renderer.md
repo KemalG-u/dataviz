@@ -101,7 +101,17 @@ In Grafana, open **Inspect → JSON → DataFrame JSON (from Query)** and copy t
 
 Only **Grafana TestData** shows **Refresh data**. It reruns the query and replaces the snapshot, including any pasted data, while keeping the panel configuration. The playground passes both parts and the selected theme to the existing v1 renderer.
 
-The 31 local examples run offline. **Grafana TestData** runs a fixed random walk query against a local Grafana instance at `http://127.0.0.1:3010`. It needs a TestData datasource and anonymous query access. Set `GRAFANA_URL` to change the instance or `PORT` to change the playground port.
+The 39 local examples run offline. **Grafana TestData** runs a fixed random walk query against a local Grafana instance at `http://127.0.0.1:3010`. It needs a TestData datasource and anonymous query access. Set `GRAFANA_URL` to change the instance or `PORT` to change the playground port.
+
+### Performance scenarios
+
+Search **Scenario** for `performance`. The browser generates one six-hour snapshot when you select a workload. The bundle contains the generators only. Values repeat across runs and timestamps move with the current time. Opening **Edit or paste data** serializes the entire snapshot, which can take time for the largest cases.
+
+- **Line and scatter** reproduce the input sizes in the [performance dashboard](../provisioning/dashboards/performance.json). The 500-series input exercises [series truncation](https://github.com/grafana/viz-contract/blob/main/4-states-and-notices.md#notices). Only the first 50 series draw. Use 20 × 5,000 points or one 100,000-point series for line rendering without truncation. The scatter plot exercises large mode with 5,000 points.
+- **Heatmap** includes 500,000 dense cells and about 100,000 sparse cells with exponential bounds, based on the [heatmap benchmark](../scripts/bench/heatmap-vs-core.mjs). The sparse case skips the second timestamp to reproduce [Grafana’s cell width regression](https://github.com/grafana/grafana/pull/140586). The Prometheus case supplies 64 cumulative buckets in reverse order to exercise [bucket conversion](https://github.com/grafana/viz-contract/blob/main/3-renderer.md#cumulative-heatmap-buckets).
+- **Flame graph** draws a 2,500-level chain from the [deep stack benchmark](../scripts/bench/flame-graph-vs-core.mjs). Scroll through the stack and hover over frames to check interaction latency.
+
+These scenarios exercise the standalone renderer directly. They bypass the tool response size limit and do not measure query or network latency.
 
 ## Build
 
