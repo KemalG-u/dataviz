@@ -1,9 +1,12 @@
 import { css } from '@emotion/css';
-import { colorManipulator, DataHoverClearEvent, DataHoverEvent, type EventBus } from '@grafana/data';
+import { colorManipulator, type EventBus } from '@grafana/data';
+import { DashboardCursorSync } from '@grafana/schema';
+import { usePanelContext } from '@grafana/ui';
 import { type EChartsType } from 'lib/echarts/echarts';
+import { connectCursorSync } from 'lib/grafana/cursorSync';
 import { type LonLat } from 'lib/grafana/geo/gazetteer';
 import { getTrackPosition, type RouteTrack } from 'lib/grafana/geo/routeTrack';
-import React, { type RefObject, useEffect, useState } from 'react';
+import React, { type RefObject, useEffect, useRef, useState } from 'react';
 
 interface Props {
   /** The rows of each route layer that has a time field. */
@@ -25,14 +28,19 @@ const COLOR = '#607D8B';
 
 /**
  * The crosshair of core Geomap on each route layer: when the user hovers a time in another panel, a circle and two
- * dashed lines show the route point of that time. `DataHoverClearEvent` and new data remove it. The crosshair is a
- * point of the map, as in core: it moves with the map on a zoom or a pan.
+ * dashed lines show the route point of that time. The end of the hover (see `connectCursorSync`) and new data remove
+ * it. The crosshair is a point of the map, as in core: it moves with the map on a zoom or a pan.
  * Core: https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/geomap/layers/data/routeLayer.tsx
  * https://echarts.apache.org/en/api.html#echartsInstance.convertToPixel
  */
 export const GeoRouteCrosshair: React.FC<Props> = ({ tracks, chartRef, eventBus }) => {
   // The crosshairs belong to the tracks of their hover: new data gives new tracks, so the old ones are not drawn.
   const [hover, setHover] = useState<{ tracks: RouteTrack[]; crosshairs: Crosshair[] }>();
+  const { sync } = usePanelContext();
+  const syncRef = useRef(sync);
+  useEffect(() => {
+    syncRef.current = sync;
+  });
 
   useEffect(() => {
     if (!tracks.length) {
@@ -51,20 +59,18 @@ export const GeoRouteCrosshair: React.FC<Props> = ({ tracks, chartRef, eventBus 
       });
       setHover({ tracks, crosshairs });
     };
-    const hovers = eventBus.getStream(DataHoverEvent).subscribe((event) => {
-      const time: unknown = event.payload?.point?.time;
-      if (typeof time !== 'number') {
-        return;
-      }
-      points = tracks.flatMap((track) => {
-        const lonLat = getTrackPosition(track, time);
-        return lonLat ? [{ lonLat, radius: track.radius }] : [];
-      });
-      draw();
-    });
-    const clears = eventBus.getStream(DataHoverClearEvent).subscribe(() => {
-      points = [];
-      setHover(undefined);
+    const cursorSync = connectCursorSync(eventBus, () => syncRef.current?.() ?? DashboardCursorSync.Off, {
+      hover: ({ time }) => {
+        points = tracks.flatMap((track) => {
+          const lonLat = getTrackPosition(track, time);
+          return lonLat ? [{ lonLat, radius: track.radius }] : [];
+        });
+        draw();
+      },
+      clear: () => {
+        points = [];
+        setHover(undefined);
+      },
     });
     // A zoom or a pan moves the route. ECharts sends `finished` after each draw.
     // https://echarts.apache.org/en/api.html#events.finished
@@ -78,8 +84,7 @@ export const GeoRouteCrosshair: React.FC<Props> = ({ tracks, chartRef, eventBus 
     };
     chart?.on('finished', follow);
     return () => {
-      hovers.unsubscribe();
-      clears.unsubscribe();
+      cursorSync.dispose();
       if (chart && !chart.isDisposed()) {
         chart.off('finished', follow);
       }

@@ -1,4 +1,5 @@
 import { createDataFrame, DataHoverClearEvent, DataHoverEvent, EventBusSrv, FieldType } from '@grafana/data';
+import { DashboardCursorSync } from '@grafana/schema';
 import { act, screen, waitFor } from '@testing-library/react';
 import { registerGeoChart } from 'lib/echarts/geo/chart';
 import { registerTestBasemap } from 'test/geo';
@@ -29,7 +30,14 @@ const options = {
 } as unknown as Partial<PanelOptions>;
 
 const renderRoute = (eventBus: EventBusSrv) =>
-  renderTooltipPanel({ frames: [routeFrame], seriesType: 'map', family: 'geo', options, panelProps: { eventBus } });
+  renderTooltipPanel({
+    frames: [routeFrame],
+    seriesType: 'map',
+    family: 'geo',
+    options,
+    panelProps: { eventBus },
+    panelContext: { eventBus, sync: () => DashboardCursorSync.Crosshair },
+  });
 
 const circle = async () => (await screen.findByTestId('geo-route-crosshair')).children[2];
 
