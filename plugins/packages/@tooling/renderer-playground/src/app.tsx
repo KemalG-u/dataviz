@@ -7,6 +7,7 @@ import {
   Button,
   Combobox,
   Field,
+  GlobalStyles,
   Modal,
   Stack,
   Switch,
@@ -364,41 +365,33 @@ function Playground() {
     const base = getThemeById(`visual_refresh_${mode}`);
     return { ...base, flags: { ...base.flags, visualDesignRefresh: true } };
   }, [mode]);
-  const { background, text } = theme.colors;
   return (
     <ThemeContext.Provider value={theme}>
-      <div
-        style={{
-          colorScheme: mode,
-          background: background.canvas,
-          color: text.primary,
-        }}
-      >
-        <Box display="flex" direction="column" gap={2} padding={{ xs: 1, lg: 2 }} minHeight="100dvh">
-          <header>
-            <Stack justifyContent="space-between" alignItems="center" wrap="wrap">
-              <Stack alignItems="center">
-                <img src="./logo.svg" width="34" height="34" alt="" />
-                <Text element="h1" variant="h4">
-                  Grafana VizKit playground
-                </Text>
-                <Text color="secondary" variant="bodySmall">
-                  v1 · Renderer {version}
-                </Text>
-              </Stack>
-              <Stack alignItems="center">
-                <label htmlFor="theme">Light theme</label>
-                <Switch
-                  id="theme"
-                  value={mode === 'light'}
-                  onChange={() => setMode(mode === 'dark' ? 'light' : 'dark')}
-                />
-              </Stack>
+      <GlobalStyles />
+      <Box display="flex" direction="column" gap={2} padding={{ xs: 1, lg: 2 }} minHeight="100dvh">
+        <header>
+          <Stack justifyContent="space-between" alignItems="center" wrap="wrap">
+            <Stack alignItems="center">
+              <img src="./logo.svg" width="34" height="34" alt="" />
+              <Text element="h1" variant="h4">
+                Grafana VizKit playground
+              </Text>
+              <Text color="secondary" variant="bodySmall">
+                v1 · Renderer {version}
+              </Text>
             </Stack>
-          </header>
-          <Example key={idx} idx={idx} select={select} drafts={drafts} />
-        </Box>
-      </div>
+            <Stack alignItems="center">
+              <label htmlFor="theme">Light theme</label>
+              <Switch
+                id="theme"
+                value={mode === 'light'}
+                onChange={() => setMode(mode === 'dark' ? 'light' : 'dark')}
+              />
+            </Stack>
+          </Stack>
+        </header>
+        <Example key={idx} idx={idx} select={select} drafts={drafts} />
+      </Box>
     </ThemeContext.Provider>
   );
 }
