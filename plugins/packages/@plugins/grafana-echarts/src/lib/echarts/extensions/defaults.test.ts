@@ -1,6 +1,6 @@
 import * as core from 'echarts/core';
 import { LabelLayout } from 'echarts/features';
-import { initializeECharts } from './initializeECharts.ts';
+import { initializeECharts } from './initializeECharts';
 import { defaultExtensions, defaultModules } from './defaults';
 import * as reveal from './reveal';
 
