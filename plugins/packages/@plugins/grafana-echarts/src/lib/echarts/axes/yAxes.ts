@@ -296,9 +296,12 @@ export function buildCartesianYAxes(params: {
         ? undefined
         : getGroupCoreTicks(groupFields, fields, range, custom, coreTicks, limits);
     // A symlog axis has its ticks at the symlog positions of the tick values. ECharts draws the ticks in the range.
+    // A zoomed range can be between two powers, so its ends are ticks too.
     const tickValues =
       threshold != null
-        ? getSymlogTicks(threshold, custom.scaleDistribution?.log ?? 2).map((value) => toSymlog(value, threshold))
+        ? getSymlogTicks(threshold, custom.scaleDistribution?.log ?? 2)
+            .map((value) => toSymlog(value, threshold))
+            .concat(limits ? [limits.min, limits.max] : [])
         : ticks?.ticks;
     const color = custom.axisColorMode === AxisColorMode.Series ? colorOf?.(representative) : undefined;
     const name = !hidden && custom.axisLabel ? custom.axisLabel : undefined;
@@ -347,8 +350,9 @@ export function buildCartesianYAxes(params: {
               ...(color ? { color } : {}),
               ...(tickValues ? { customValues: tickValues } : {}),
               // ECharts adds a label at a limit that is not a tick. A zoomed axis shows the labels of its ticks only.
+              // A log axis keeps the labels of its limits, because a range between two powers has no tick.
               // https://echarts.apache.org/en/option.html#yAxis.axisLabel.showMinLabel
-              ...(limits && !tickValues ? { showMinLabel: false, showMaxLabel: false } : {}),
+              ...(limits && !tickValues && range.type !== 'log' ? { showMinLabel: false, showMaxLabel: false } : {}),
               // The powers of a symlog axis are near each other at a large range.
               // https://echarts.apache.org/en/option.html#yAxis.axisLabel.hideOverlap
               ...(threshold != null ? { hideOverlap: true } : {}),

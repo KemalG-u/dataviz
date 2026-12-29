@@ -1,6 +1,7 @@
 import { type DataFrame, type FieldConfig, FieldType, toDataFrame } from '@grafana/data';
 import { ScaleDistribution } from '@grafana/schema';
 import { act, render } from '@testing-library/react';
+import { fromSymlog } from 'lib/echarts/axes/symlog';
 import { getInstanceByDom } from 'lib/echarts/echarts';
 import { getPlotRect } from 'lib/echarts/plotArea';
 import { doubleClickPlot } from 'test/doubleClick';
@@ -56,6 +57,16 @@ const drag = async (chart: Chart, from: [number, number], to: [number, number]) 
 const expectRange = (actual: number[], expected: number[]) =>
   expected.forEach((value, i) => expect(actual[i] / value).toBeCloseTo(1, 6));
 
+/** The numbers of the axis labels that the chart draws with `unit`, from low to high. */
+const drawnLabels = (chart: Chart, unit: string) =>
+  chart
+    .getZr()
+    .storage.getDisplayList(true)
+    .map((element) => String('text' in element.style ? element.style.text : ''))
+    .filter((text) => text.endsWith(unit))
+    .map(parseFloat)
+    .sort((a, b) => a - b);
+
 const scale = (type: ScaleDistribution): FieldConfig => ({
   custom: { scaleDistribution: { type, log: 10, linearThreshold: 1 } },
 });
@@ -97,6 +108,22 @@ describe('drag zoom of a chart with a number x axis', () => {
     expect(axisTick.customValues.length).toBeGreaterThan(2);
     axisTick.customValues.forEach((tick) => expect(tick >= min && tick <= max).toBe(true));
   });
+
+  // The range between two powers of the base has no tick, so the axis shows the labels of its two ends.
+  it.each([ScaleDistribution.Log, ScaleDistribution.Symlog])(
+    'shows labels on the x axis and the y axis after a zoom between two powers of a %s scale',
+    async (type) => {
+      const { chart } = renderScatter(xyFrame({ ...scale(type), unit: 'ms' }, { ...scale(type), unit: 'watt' }));
+      await drag(chart, [0.6, 0.1], [0.9, 0.4]);
+
+      // A symlog axis has the range in symlog positions.
+      const valueOf = (end: number) => (type === ScaleDistribution.Symlog ? fromSymlog(end, 1) : end);
+      const [xMin, xMax, yMin, yMax] = rangeOf(chart).map(valueOf);
+      const near = (values: number[]) => values.map((value) => expect.closeTo(value, 0));
+      expect(drawnLabels(chart, ' ms')).toEqual(near([xMin, xMax]));
+      expect(drawnLabels(chart, ' W')).toEqual(near([yMin, yMax]));
+    }
+  );
 
   it.each<[string, FieldConfig]>([
     ['the range that fits the data', {}],
