@@ -239,11 +239,16 @@ function Configuration({
         </Stack>
       </Bar>
       <div className="panel-body" ref={container} />
-      <Box padding={1}>
-        <Stack justifyContent="space-between" wrap="wrap">
-          <Text variant="bodySmall" color="secondary">
-            Ctrl Space · Suggestions · Tab · Accept
-          </Text>
+      <Box paddingX={1} paddingY={0.5}>
+        <Stack alignItems="center" justifyContent="space-between" wrap="wrap" rowGap={0.5}>
+          <Stack gap={1.5}>
+            <Text variant="bodySmall" color="secondary">
+              <kbd>Ctrl+Space</kbd> Suggest
+            </Text>
+            <Text variant="bodySmall" color="secondary">
+              <kbd>Tab</kbd> Accept
+            </Text>
+          </Stack>
           <Text variant="bodySmall" color="secondary">
             {feedback || cursor}
           </Text>
