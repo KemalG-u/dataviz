@@ -208,3 +208,36 @@ test('the preview tooltip follows panel.description through edits and reloads', 
 	await info.hover();
 	await expect(page.getByRole('tooltip')).toContainText('Requests per second by service');
 });
+
+test('resize panes, restore sizes on reload and reset with double-click', async ({ page }) => {
+	await page.goto('/');
+	await ready(page);
+	const editor = page.getByRole('separator', { name: 'Resize editor' });
+	const preview = page.getByRole('separator', { name: 'Resize preview' });
+	const bounds = async () =>
+		page.locator('[data-viz-state]').evaluate((el) => ({ width: el.clientWidth, height: el.clientHeight }));
+	const before = await bounds();
+	await editor.hover();
+	await page.mouse.down();
+	const rect = await editor.boundingBox();
+	if (!rect) throw new Error('Missing editor handle');
+	await page.mouse.move(rect.x + 90, rect.y + 60);
+	await page.mouse.up();
+	await preview.focus();
+	await page.keyboard.down('ArrowUp');
+	await expect.poll(async () => (await bounds()).width).toBeLessThan(before.width - 60);
+	await expect.poll(async () => (await bounds()).height).toBeLessThan(before.height);
+	await page.keyboard.up('ArrowUp');
+	const resized = await bounds();
+	await page.reload();
+	await ready(page);
+	await expect.poll(bounds).toEqual(resized);
+	await editor.dblclick();
+	await preview.dblclick();
+	await expect.poll(bounds).toEqual(before);
+	await page.setViewportSize({ width: 390, height: 844 });
+	await expect(editor).toBeHidden();
+	await expect(preview).toBeHidden();
+	await expect(page.locator('[data-viz-state]')).toBeVisible();
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});

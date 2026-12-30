@@ -19,7 +19,7 @@ import {
 import icons from '@grafana/viz-renderer/icons.json';
 import type { RenderHandle, RenderState } from '@grafana/viz-renderer/standalone';
 import { render, version } from '@grafana/viz-renderer/standalone';
-import type { ComponentProps, ReactNode, RefObject } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { cacheStore } from 'react-inlinesvg';
@@ -29,6 +29,7 @@ import { createEditor } from './editor.ts';
 import { cases, config, panelDescription, type Example as Scenario, snapshot } from './examples.ts';
 import { Inspector, numericRows } from './Inspector.tsx';
 import { readView, type View, viewUrl } from './links.ts';
+import { SplitPane } from './SplitPane.tsx';
 import { renderColor } from './timing.ts';
 
 declare const CONTROL_ICONS: Record<string, string>;
@@ -212,7 +213,7 @@ function Preview({
 	if (loading) label = 'Loading…';
 	const color = !loading && state?.state === 'ready' && renderMs !== undefined ? renderColor(renderMs) : 'secondary';
 	return (
-		<Panel flex={69} minHeight="260px">
+		<Panel>
 			<Bar title="Preview" info={<PanelInfo description={description} scenario={scenario} replaced={replaced} />}>
 				<Text role="status" color={message ? 'error' : color} variant="bodySmall">
 					{label}
@@ -228,17 +229,15 @@ function Preview({
 	);
 }
 
-function Panel({
-	children,
-	...layout
-}: Pick<ComponentProps<typeof Box>, 'children' | 'flex' | 'minHeight' | 'height'>) {
+function Panel({ children }: { children: ReactNode }) {
 	return (
 		<Box
 			element="section"
 			display="flex"
 			direction="column"
 			minWidth={0}
-			{...layout}
+			flex={1}
+			minHeight={0}
 			backgroundColor="primary"
 			borderStyle="solid"
 			borderColor="weak"
@@ -321,7 +320,7 @@ function Configuration({
 		}
 	}
 	return (
-		<Panel flex={{ xs: '0 0 auto', lg: 41 }} height={{ xs: '58vh', lg: 'auto' }} minHeight={0}>
+		<Panel>
 			<Bar title="Panel configuration">
 				<Stack>
 					<Button size="sm" variant="secondary" onClick={format}>
@@ -453,57 +452,45 @@ function Example({ view, select, drafts }: { view: View; select: (idx: number) =
 					{linkError}
 				</Text>
 			)}
-			<Stack
-				role="main"
-				direction={{ xs: 'column', lg: 'row' }}
-				gap={2}
-				flex={{ xs: '0 0 auto', lg: '1 0 0' }}
-				minHeight={{ xs: 0, lg: '446px' }}
-			>
-				<Configuration idx={idx} drafts={drafts} onChange={setDoc} resetRef={reset} />
-				<Box
-					element="aside"
-					display="flex"
-					direction="column"
-					gap={2}
-					minWidth={0}
-					flex={{ xs: '0 0 auto', lg: 59 }}
-					height={{ xs: '710px', lg: 'auto' }}
-				>
-					<Preview
-						scenario={cases[idx]}
-						replaced={!!current && !isTestData && current.source !== 'Local fixture'}
-						doc={doc}
-						data={data}
-						loading={loading}
-						error={error}
-					/>
-					<Panel flex={31} minHeight="170px">
-						<Bar title="Data frames">
-							<Button
-								id="raw"
-								size="sm"
-								variant="secondary"
-								disabled={loading || !data}
-								onClick={() => setEditing(true)}
-							>
-								Edit or paste data
-							</Button>
-						</Bar>
-						{current && (
-							<>
-								<Box paddingX={1}>
-									<Text variant="bodySmall" color="secondary">
-										{current.rows.length} numeric fields · {current.source}
-										{hasTime && ` / ${time(current.data.range.from)} – ${time(current.data.range.to)}`}
-									</Text>
-								</Box>
-								<Inspector rows={current.rows} />
-							</>
-						)}
-					</Panel>
-				</Box>
-			</Stack>
+			<Box element="main" display="flex" flex={{ xs: '0 0 auto', lg: '1 0 0' }} minHeight={{ xs: 0, lg: '446px' }}>
+				<SplitPane direction="row" label="Resize editor" fraction={0.41} minimum={320} secondaryMinimum={360}>
+					<Configuration idx={idx} drafts={drafts} onChange={setDoc} resetRef={reset} />
+					<SplitPane direction="column" label="Resize preview" fraction={0.69} minimum={260} secondaryMinimum={170}>
+						<Preview
+							scenario={cases[idx]}
+							replaced={!!current && !isTestData && current.source !== 'Local fixture'}
+							doc={doc}
+							data={data}
+							loading={loading}
+							error={error}
+						/>
+						<Panel>
+							<Bar title="Data frames">
+								<Button
+									id="raw"
+									size="sm"
+									variant="secondary"
+									disabled={loading || !data}
+									onClick={() => setEditing(true)}
+								>
+									Edit or paste data
+								</Button>
+							</Bar>
+							{current && (
+								<>
+									<Box paddingX={1}>
+										<Text variant="bodySmall" color="secondary">
+											{current.rows.length} numeric fields · {current.source}
+											{hasTime && ` / ${time(current.data.range.from)} – ${time(current.data.range.to)}`}
+										</Text>
+									</Box>
+									<Inspector rows={current.rows} />
+								</>
+							)}
+						</Panel>
+					</SplitPane>
+				</SplitPane>
+			</Box>
 			{editing && data && <SnapshotModal data={data} onApply={apply} onDismiss={() => setEditing(false)} />}
 		</>
 	);
