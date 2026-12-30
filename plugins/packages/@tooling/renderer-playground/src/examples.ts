@@ -1,4 +1,5 @@
 import { treemaps } from './treemaps.ts';
+import { flameGraphColumns } from './flamegraph.ts';
 import { indicators } from './indicators.ts';
 import { workloads } from './performance.ts';
 import { studies } from './studies.ts';
@@ -106,7 +107,19 @@ export const cases: Example[] = [
 		description: 'Explore regions and cities in rings',
 		kind: 'sunburst',
 	},
-	{ group: 'Flame graph', label: 'CPU samples', description: 'Time spent in each call stack', kind: 'flamegraph' },
+	{
+		group: 'Flame graph',
+		label: 'CPU samples',
+		description: 'Go CPU profile from Grafana TestData',
+		kind: 'flamegraph',
+		context: {
+			text: 'Explore 1,101 stack frames from Grafana TestData. Wider frames account for more CPU time. Select a frame to zoom into its callers and callees.',
+			source: 'Grafana TestData · flameGraphData',
+			href: 'https://github.com/grafana/grafana/blob/e753787496b7/public/app/plugins/datasource/grafana-testdata-datasource/testData/flameGraphResponse.ts',
+		},
+		options: { flameGraphSymbolLabel: 'name', legend: { showLegend: false } },
+		columns: flameGraphColumns,
+	},
 	{
 		group: 'Radar',
 		label: 'Service scores',
@@ -410,17 +423,6 @@ function populateFields(kind: Example['kind'], fields: Column[], ticks: number[]
 				labels('Region', ['West', 'West', 'East', 'East']),
 				labels('City', ['Seattle', 'Portland', 'Boston', 'New York']),
 				column('Traffic', [50, 26, 39, 72])
-			);
-			break;
-		}
-		case 'flamegraph': {
-			fields.splice(
-				0,
-				fields.length,
-				column('level', [0, 1, 2, 2, 1]),
-				labels('label', ['main', 'render', 'layout', 'paint', 'fetch']),
-				column('value', [100, 65, 27, 32, 30]),
-				column('self', [5, 6, 27, 32, 30])
 			);
 			break;
 		}
