@@ -68,7 +68,7 @@ export function Inspector({ rows }: { rows: Row[] }) {
 	return (
 		<div className="panel-body" ref={container}>
 			{size.width > 0 && size.height > 0 && (
-				<TableNG data={data} width={size.width} height={size.height} tableRefreshEnabled />
+				<TableNG data={data} width={size.width} height={size.height} tableRefreshEnabled noPanelPadding />
 			)}
 		</div>
 	);
