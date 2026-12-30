@@ -77,7 +77,7 @@ export const heatmapChartModule: ChartModule = {
     }
     // Made at the first synced hover, not at each render.
     let tooltip: SyncedTooltip | undefined;
-    return (time) => (tooltip ??= getBinnedHeatmapSyncedTooltip(ctx))(time);
+    return (time, timeToX) => (tooltip ??= getBinnedHeatmapSyncedTooltip(ctx))(time, timeToX);
   },
 
   getResizeOption(ctx: ChartContext<HeatmapSeriesType>) {
