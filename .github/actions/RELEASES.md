@@ -300,6 +300,12 @@ Add the same tag input as above to preview a release. The dry run builds and val
 then invokes npm offline with an empty cache so it also works for published versions. It cannot verify
 OIDC permissions, version availability or provenance. Without `dry_run=true` the workflow publishes.
 
+`@grafana/viz-ui` has its own Release Please config and manifest (`viz-ui` suffix).
+The initial release is `0.1.0`. Preview with
+`gh workflow run npm-publish.yml --ref main -f package=@grafana/viz-ui -f dry_run=true`.
+Merging the release PR dispatches publication from `grafana-viz-ui/v0.1.0`.
+Live runs require a matching tag. Only a successful live publish confirms npm trust.
+
 The renderer uses the existing `grafana-echarts-renderer/vX.Y.Z` tag and `src/renderer/version.txt`.
 After release assets are attached, the workflow dispatches npm publication. A failed attach job
 can block dispatch even if another package failed. Check the renderer assets and registry before
