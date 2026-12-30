@@ -19,11 +19,11 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(out);
 const { version, license, peerDependencies } = JSON.parse(readFileSync(join(DIST_DIR, 'package.json'), 'utf8'));
 peerDependencies.echarts = '~6.1.0';
-const artifacts = [CHART_OPTIONS_FILE, MANIFEST_FILE];
+const artifacts = [ICONS_FILE, CHART_OPTIONS_FILE, MANIFEST_FILE];
 if (RELEASE_FILES.includes('panel-specs.json')) {
   artifacts.push('panel-specs.json');
 }
-for (const file of [LICENSE_FILE, `${BUNDLE_FILE}.LICENSE.txt`, ICONS_FILE, ...artifacts, TYPES_FILE]) {
+for (const file of [LICENSE_FILE, `${BUNDLE_FILE}.LICENSE.txt`, ...artifacts, TYPES_FILE]) {
   copyFileSync(join(DIST_DIR, file), join(out, file));
 }
 copyFileSync('docs/renderer-npm.md', join(out, 'README.md'));
@@ -42,7 +42,6 @@ const pkg = {
     './runtime': { types: './echarts/initializeECharts.d.ts', import: './echarts/initializeECharts.js' },
     './echarts': { types: './echarts/index.d.ts', import: './echarts/index.js' },
     './echarts/defaults': { types: './echarts/shared.d.ts', import: './echarts/shared.js' },
-    './icons.json': './icons.json',
     ...Object.fromEntries(artifacts.map((file) => [`./artifacts/${file}`, `./${file}`])),
     '.': { types: './renderer.d.ts', import: './renderer.js' },
     './standalone': { types: './renderer.d.ts', import: './standalone.js' },

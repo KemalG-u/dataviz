@@ -27,7 +27,10 @@ async function smoke(dir) {
   const consumer = join(dir, 'consumer.mts');
   const fromConsumer = createRequire(consumer);
   const manifest = JSON.parse(readFileSync('dist-renderer/renderer.manifest.json', 'utf8'));
-  const artifacts = ['chart-options.json', 'renderer.manifest.json'];
+  assert.throws(() => fromConsumer.resolve('@grafana/viz-renderer/icons.json'), {
+    code: 'ERR_PACKAGE_PATH_NOT_EXPORTED',
+  });
+  const artifacts = ['icons.json', 'chart-options.json', 'renderer.manifest.json'];
   if ('panelSpecsSha256' in manifest) {
     artifacts.push('panel-specs.json');
   }

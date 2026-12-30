@@ -130,7 +130,7 @@ test('renderer publication packs the complete staged directory and checks export
 		name: '@grafana/viz-renderer',
 		version: '0.30.0',
 		repository: { url: 'https://github.com/grafana/dataviz.git' },
-		exports: { '.': { import: './renderer.js', types: './renderer.d.ts' }, './icons.json': './icons.json' },
+		exports: { '.': { import: './renderer.js', types: './renderer.d.ts' }, './artifacts/icons.json': './icons.json' },
 	};
 	const pack = packFixture(t, cwd, manifest);
 	writeJson(join(staged, 'package.json'), manifest);
