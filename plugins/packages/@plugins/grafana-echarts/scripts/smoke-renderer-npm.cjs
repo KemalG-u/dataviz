@@ -26,8 +26,13 @@ async function smoke(dir) {
   assert.deepEqual(readFileSync(join(pkg, notice)), readFileSync(join('dist-renderer', notice)));
   const consumer = join(dir, 'consumer.mts');
   const fromConsumer = createRequire(consumer);
-  for (const file of ['chart-options.json', 'renderer.manifest.json']) {
-    const exported = fromConsumer.resolve(`@grafana/viz-renderer/${file}`);
+  const manifest = JSON.parse(readFileSync('dist-renderer/renderer.manifest.json', 'utf8'));
+  const artifacts = ['chart-options.json', 'renderer.manifest.json'];
+  if ('panelSpecsSha256' in manifest) {
+    artifacts.push('panel-specs.json');
+  }
+  for (const file of artifacts) {
+    const exported = fromConsumer.resolve(`@grafana/viz-renderer/artifacts/${file}`);
     assert.deepEqual(readFileSync(exported), readFileSync(join('dist-renderer', file)));
   }
   writeFileSync(

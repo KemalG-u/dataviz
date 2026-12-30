@@ -68,10 +68,11 @@ observe errors, notices and completed draws. Both entries export `version`,
 
 Use these JSON exports without loading the renderer:
 
-- `@grafana/viz-renderer/chart-options.json` lists the options and field configuration for each chart and the plugin version for each panel.
-- `@grafana/viz-renderer/renderer.manifest.json` lists the renderer version, the contract version and the supported spec versions.
+- `@grafana/viz-renderer/artifacts/chart-options.json` lists the options and field configuration for each chart and the plugin version for each panel.
+- `@grafana/viz-renderer/artifacts/renderer.manifest.json` lists the renderer version, the contract version and the supported spec versions.
+- `@grafana/viz-renderer/artifacts/panel-specs.json` contains the JSON Schemas for saved panels. This export is available when the manifest includes `panelSpecsSha256`.
 
-Both files match the GitHub release byte for byte. To verify the chart options,
+These files match the GitHub release byte for byte. To verify the chart options,
 compare the SHA-256 of the file bytes with `chartOptionsSha256` in the manifest.
 The separate `sha256` field identifies the GitHub release's `renderer.js`.
 It does not cover either npm JavaScript entry.
