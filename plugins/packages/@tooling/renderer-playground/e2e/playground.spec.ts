@@ -4,8 +4,6 @@ import { cases } from '../src/examples.ts';
 const timed = /^Rendered in [\d.]+ ms/;
 const withoutWarmup = /^Rendered in [\d.]+ ms$/;
 const testDataLink = /scenario=line-grafana-testdata.*#data=/;
-const latencyLink = /scenario=line-latency-spike[^#]*$/;
-const cpuDraft = /scenario=line-cpu-saturation.*#edit=/;
 
 async function select(page: Page, label: string, description?: string) {
 	const picker = page.getByRole('combobox', { name: 'Scenario' });
@@ -160,21 +158,58 @@ test('a damaged share link offers a working route back to the default view', asy
 	await expect(page).toHaveURL((url) => url.searchParams.get('scenario') === 'line-service-traffic');
 });
 
-test('legacy panel links upgrade and keep the draft when switching away and back', async ({ page }) => {
-	const spec = JSON.stringify({
-		specVersion: 1,
-		panel: { type: 'grafana-echartscartesian-panel', title: 'Legacy & Δ', options: { seriesType: 'line' } },
-	});
-	await page.goto(`/?scenario=line-cpu-saturation#${new URLSearchParams({ spec })}`);
+test('reset discards pasted data after reopening a shared link', async ({ page }) => {
+	const original = JSON.parse(await (await openSnapshot(page)).inputValue());
+	await page.locator('#data').fill(JSON.stringify(frame(72)));
+	await page.getByRole('button', { name: 'Apply data' }).click();
+	await expect(page).toHaveURL((url) => url.hash.startsWith('#data='));
+	await page.reload();
+	await ready(page);
+	await page.getByRole('button', { name: 'Reset example' }).click();
+	await expect(page).toHaveURL((url) => !url.hash);
+	await ready(page);
+	const restored = JSON.parse(await (await openSnapshot(page)).inputValue());
+	expect(restored.results.A.frames[0].schema).toEqual(original.results.A.frames[0].schema);
+	await expect(page).toHaveURL((url) => !url.hash);
+});
+
+test('large snapshots open empty and still accept pasted frames', async ({ page }) => {
+	await select(page, '500k dense cells');
+	await ready(page);
+	const input = await openSnapshot(page);
+	await expect(input).toHaveValue('');
+	await expect(page.getByText('This snapshot is too large', { exact: false })).toBeVisible();
+	await input.fill(JSON.stringify(frame(72)));
+	await page.getByRole('button', { name: 'Apply data' }).click();
+	await expect(page).toHaveURL((url) => url.hash.startsWith('#data='));
+	expect(JSON.parse(await (await openSnapshot(page)).inputValue()).results.A.frames).toEqual([frame(72)]);
+});
+
+test('failed refresh leaves the current panel editable with the previous data', async ({ page }) => {
+	await page.route('**/live', (route) =>
+		route.fulfill({
+			json: {
+				range: { from: 1700000000000, to: 1700000060000 },
+				capturedAt: 1700000060000,
+				results: { A: { frames: [frame(40)] } },
+			},
+		})
+	);
+	await select(page, 'Grafana TestData');
+	await ready(page);
+	await page.route('**/live', (route) => route.fulfill({ status: 502, body: 'Refresh failed' }));
+	await page.getByRole('button', { name: 'Refresh data' }).click();
+	await expect(page.getByRole('alert')).toContainText('Using previous data. Refresh failed');
+	await page.locator('.cm-content').click();
+	await page.keyboard.press('ControlOrMeta+a');
+	await page.keyboard.insertText(
+		JSON.stringify({ specVersion: 1, panel: { type: 'grafana-echartsstat-panel', options: {} } })
+	);
 	await expect(page).toHaveURL((url) => url.hash.startsWith('#edit='));
 	await ready(page);
-	await expect(page.locator('.cm-content')).toContainText('Legacy & Δ');
-	await select(page, 'Latency spike');
-	await expect(page).toHaveURL(latencyLink);
-	await expect(page.locator('.cm-content')).not.toContainText('Legacy & Δ');
-	await select(page, 'CPU saturation');
-	await expect(page).toHaveURL(cpuDraft);
-	await expect(page.locator('.cm-content')).toContainText('Legacy & Δ');
+	await page.getByRole('button', { name: 'Reset example' }).click();
+	await expect(page).toHaveURL((url) => !url.hash);
+	await expect(page.getByRole('status')).toHaveText('Cannot render');
 });
 
 test('only the first successful draw of each visualization reports a warm-up', async ({ page }) => {

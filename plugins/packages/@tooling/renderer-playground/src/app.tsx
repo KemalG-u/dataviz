@@ -19,12 +19,12 @@ import {
 import icons from '@grafana/viz-renderer/icons.json';
 import type { RenderHandle, RenderState } from '@grafana/viz-renderer/standalone';
 import { render, version } from '@grafana/viz-renderer/standalone';
-import type { ReactNode, RefObject } from 'react';
+import type { ReactNode } from 'react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { cacheStore } from 'react-inlinesvg';
 import type { Snapshot } from './data.ts';
-import { readData } from './data.ts';
+import { canEditSnapshot, readData } from './data.ts';
 import { createEditor } from './editor.ts';
 import { cases, config, panelDescription, type Example as Scenario, snapshot } from './examples.ts';
 import { Inspector, numericRows } from './Inspector.tsx';
@@ -57,6 +57,7 @@ function SnapshotModal({
 	onDismiss: () => void;
 }) {
 	const input = useRef<HTMLTextAreaElement>(null);
+	const editable = canEditSnapshot(data);
 	const [error, setError] = useState('');
 	function apply() {
 		try {
@@ -72,14 +73,14 @@ function SnapshotModal({
 		<Modal title="Query snapshot" isOpen onDismiss={onDismiss} initialFocus={-1}>
 			<Field
 				label="Data JSON"
-				description="Edit the snapshot or replace it with JSON from Grafana’s Inspect → JSON → DataFrame JSON (from Query). Anyone with the URL can read applied data and panel edits."
+				description={`${editable ? 'Edit the snapshot or paste replacement data.' : 'This snapshot is too large to edit. Paste replacement data instead.'} Copy JSON from Grafana’s Inspect → JSON → DataFrame JSON (from Query). Anyone with the URL can read applied data and panel edits.`}
 				invalid={!!error}
 				error={error}
 			>
 				<TextArea
 					ref={input}
 					id="data"
-					defaultValue={pretty(data)}
+					defaultValue={editable ? pretty(data) : ''}
 					spellCheck={false}
 					rows={16}
 					autoFocus
@@ -203,13 +204,13 @@ function Preview({
 		}
 		return () => observer?.disconnect();
 	}, [doc, data, mode, loading]);
-	const failure = error || problem;
-	const message = failure || state?.error?.message;
+	const message = problem || state?.error?.message || error;
 	const warmup = timing?.warmupMs === undefined ? '' : ` (${timing.warmupMs.toFixed(1)} ms warm-up)`;
 	const ready = timing ? `Rendered in ${timing.ms.toFixed(1)} ms${warmup}` : 'Rendering…';
 	const labels = { ready, 'no-data': 'No data', error: 'Error' };
 	let label = state ? labels[state.state] : 'Rendering…';
-	if (failure) label = state ? 'Last valid preview' : 'Cannot render';
+	if (problem) label = state ? 'Last valid preview' : 'Cannot render';
+	if (error) label = 'Cannot render';
 	if (loading) label = 'Loading…';
 	const color = !loading && state?.state === 'ready' && renderMs !== undefined ? renderColor(renderMs) : 'secondary';
 	return (
@@ -262,17 +263,7 @@ function Bar({ title, info, children }: { title: string; info?: ReactNode; child
 	);
 }
 
-function Configuration({
-	idx,
-	drafts,
-	onChange,
-	resetRef,
-}: {
-	idx: number;
-	drafts: Drafts;
-	onChange: (doc: string) => void;
-	resetRef: RefObject<() => void>;
-}) {
+function Configuration({ idx, drafts, onChange }: { idx: number; drafts: Drafts; onChange: (doc: string) => void }) {
 	const container = useRef<HTMLDivElement>(null);
 	const editor = useRef<ReturnType<typeof createEditor>>(null);
 	const theme = useTheme2();
@@ -292,12 +283,11 @@ function Configuration({
 			setCursor
 		);
 		editor.current = view;
-		resetRef.current = () => view.replace(pretty(config(idx)));
 		return () => {
 			clearTimeout(timer);
 			view.destroy();
 		};
-	}, [idx, drafts, onChange, resetRef]);
+	}, [idx, drafts, onChange]);
 	useLayoutEffect(() => editor.current!.setTheme(theme), [theme]);
 	useEffect(() => {
 		if (!feedback) return;
@@ -367,7 +357,7 @@ function Example({ view, select, drafts }: { view: View; select: (idx: number) =
 		colors: { mode },
 	} = useTheme2();
 	const [linkError, setLinkError] = useState('');
-	const reset = useRef<() => void>(() => undefined);
+
 	const [doc, setDoc] = useState(() => drafts.get(idx) ?? pretty(config(idx)));
 	const [editing, setEditing] = useState(false);
 
@@ -435,9 +425,16 @@ function Example({ view, select, drafts }: { view: View; select: (idx: number) =
 				<Stack alignItems="center" wrap="wrap">
 					<label htmlFor="case">Scenario</label>
 					<Box width="320px" maxWidth="100%">
-						<Combobox id="case" options={options} value={allOptions[idx]} onChange={(option) => select(option.value)} />
+						<Combobox
+							id="case"
+							options={options}
+							value={allOptions[idx]}
+							onChange={(option) => {
+								if (option.value !== idx) select(option.value);
+							}}
+						/>
 					</Box>
-					<Button variant="secondary" onClick={() => reset.current()}>
+					<Button variant="secondary" onClick={() => select(idx)}>
 						Reset example
 					</Button>
 					{isTestData && (
@@ -454,7 +451,7 @@ function Example({ view, select, drafts }: { view: View; select: (idx: number) =
 			)}
 			<Box element="main" display="flex" flex={{ xs: '0 0 auto', lg: '1 0 0' }} minHeight={{ xs: 0, lg: '446px' }}>
 				<SplitPane direction="row" label="Resize editor" fraction={0.41} minimum={320} secondaryMinimum={360}>
-					<Configuration idx={idx} drafts={drafts} onChange={setDoc} resetRef={reset} />
+					<Configuration idx={idx} drafts={drafts} onChange={setDoc} />
 					<SplitPane direction="column" label="Resize preview" fraction={0.69} minimum={260} secondaryMinimum={170}>
 						<Preview
 							scenario={cases[idx]}
@@ -462,7 +459,7 @@ function Example({ view, select, drafts }: { view: View; select: (idx: number) =
 							doc={doc}
 							data={data}
 							loading={loading}
-							error={error}
+							error={data ? '' : error}
 						/>
 						<Panel>
 							<Bar title="Data frames">
@@ -476,6 +473,13 @@ function Example({ view, select, drafts }: { view: View; select: (idx: number) =
 									Edit or paste data
 								</Button>
 							</Bar>
+							{error && data && (
+								<Box paddingX={1}>
+									<Text role="alert" color="warning">
+										Using previous data. {error}
+									</Text>
+								</Box>
+							)}
 							{current && (
 								<>
 									<Box paddingX={1}>
@@ -500,6 +504,7 @@ function Playground({ initial }: { initial: View }) {
 	const [mode, setMode] = useState(new URL(location.href).searchParams.get('theme') === 'light' ? 'light' : 'dark');
 	const nextMode = mode === 'dark' ? 'light' : 'dark';
 	const [view, setView] = useState(initial);
+	const [resetCount, setResetCount] = useState(0);
 	const [drafts] = useState(
 		() => new Map<number, string>(initial.doc === undefined ? [] : [[initial.idx, initial.doc]])
 	);
@@ -552,10 +557,16 @@ function Playground({ initial }: { initial: View }) {
 					</Stack>
 				</header>
 				<Example
-					key={view.idx}
+					key={`${view.idx}-${resetCount}`}
 					view={view}
 					select={(idx) => {
-						if (idx !== view.idx) setView({ idx });
+						if (idx === view.idx) {
+							drafts.delete(idx);
+							// Drop pasted data immediately, even if reloading TestData fails.
+							history.replaceState(null, '', location.pathname + location.search);
+							setResetCount((n) => n + 1);
+						}
+						setView({ idx });
 					}}
 					drafts={drafts}
 				/>

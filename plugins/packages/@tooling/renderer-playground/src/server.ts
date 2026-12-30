@@ -8,7 +8,8 @@ import { join } from 'node:path';
 import { build } from './build.ts';
 
 const port = Number(process.env.PORT || 4176);
-const grafana = process.env.GRAFANA_URL || 'http://127.0.0.1:3010';
+const grafana = new URL(process.env.GRAFANA_URL || 'http://127.0.0.1:3010');
+if (!grafana.pathname.endsWith('/')) grafana.pathname += '/';
 const path = mkdtempSync(join(tmpdir(), 'renderer-playground-'));
 const assets = new Map<string, [string, Buffer]>();
 try {
@@ -28,7 +29,7 @@ try {
 }
 
 async function request<T>(path: string, body?: unknown): Promise<T> {
-	const res = await fetch(grafana + path, {
+	const res = await fetch(new URL(path, grafana), {
 		signal: AbortSignal.timeout(6000),
 		redirect: 'error',
 		...(body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}),
@@ -39,7 +40,7 @@ async function request<T>(path: string, body?: unknown): Promise<T> {
 	return res.json();
 }
 async function live() {
-	const ds = (await request<Array<{ type: string; uid: string }>>('/api/datasources')).find(
+	const ds = (await request<Array<{ type: string; uid: string }>>('api/datasources')).find(
 		(d) => d.type === 'grafana-testdata-datasource' || d.type === 'testdata'
 	);
 	if (!ds) {
@@ -56,7 +57,7 @@ async function live() {
 		intervalMs: 30000,
 		maxDataPoints: 120,
 	}));
-	const { results } = await request<{ results: unknown }>('/api/ds/query', {
+	const { results } = await request<{ results: unknown }>('api/ds/query', {
 		from: String(from),
 		to: String(to),
 		queries,
