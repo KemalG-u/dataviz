@@ -123,6 +123,11 @@ export interface BinnedHeatmapData {
    * Unset puts it in the later one. From the first contributing frame.
    */
   xEndInclusive?: boolean;
+  /**
+   * The time of the sample is the end of its cell: a heatmap-rows frame with a time X field, or a heatmap-cells frame
+   * with `xMax` and no `xMin`. Unset puts the time at the start. From the first contributing frame.
+   */
+  xTimeAtEnd?: boolean;
   /** The labels of the ordinal rows. Unset when the Y axis is numeric. From the first contributing frame. */
   rowLabels?: HeatmapRowLabels;
   columns?: HeatmapColumnReaders;
@@ -173,11 +178,12 @@ export interface BinnedHeatmapOptions {
 
 /** Cells plus the bucket metadata derived from a single heatmap frame. */
 interface FrameHeatmap {
-  /** See `BinnedHeatmapData.valueName`, `xInterval`, `xHeaderAtEnd`, `xEndInclusive` and `rowLabels`. */
+  /** See `BinnedHeatmapData.valueName`, `xInterval`, `xHeaderAtEnd`, `xEndInclusive`, `xTimeAtEnd` and `rowLabels`. */
   valueName?: string;
   xInterval?: number | null;
   xHeaderAtEnd?: boolean;
   xEndInclusive?: boolean;
+  xTimeAtEnd?: boolean;
   rowLabels?: HeatmapRowLabels;
   cells: BinnedHeatmapCell[];
   buckets: BinnedHeatmapBucket[];
@@ -402,6 +408,7 @@ function rowsToCells(
     xInterval: xField.config.interval,
     xHeaderAtEnd: xAtEnd,
     xEndInclusive: xAtEnd,
+    xTimeAtEnd: xAtEnd,
     columns: getRowsColumnReaders(rows.map(({ field }) => field)),
   };
 }
@@ -649,6 +656,7 @@ function cellsToCells(
     valueName: getFieldDisplayName(valueField, frame),
     xInterval: (xMax ?? xMin ?? xCenter)?.config.interval,
     xHeaderAtEnd: true,
+    xTimeAtEnd: xMax != null && xMin == null,
     ...(columnXs &&
       columnYs && {
         columns: new Map([[valueField, getDenseColumnReader(columnXs, columnYs, valueField.values)]]),
@@ -745,6 +753,7 @@ export function frameToBinnedHeatmap(
   let xInterval: number | null | undefined;
   let xHeaderAtEnd: boolean | undefined;
   let xEndInclusive: boolean | undefined;
+  let xTimeAtEnd: boolean | undefined;
   let rowLabels: HeatmapRowLabels | undefined;
   const keep = cellFilterPredicate(filter);
   const sparseLog = sparseLogScale(frames, rowsScale);
@@ -832,7 +841,7 @@ export function frameToBinnedHeatmap(
     }
     // The first contributing frame sets the value field, the value name, the interval and the row labels.
     if (!valueField) {
-      ({ valueName, xInterval, xHeaderAtEnd, xEndInclusive, rowLabels } = frameHeatmap);
+      ({ valueName, xInterval, xHeaderAtEnd, xEndInclusive, xTimeAtEnd, rowLabels } = frameHeatmap);
     }
     valueField ??= frameHeatmap.valueField;
     frameHeatmap.columns?.forEach((reader, field) => columns.set(field, reader));
@@ -906,6 +915,7 @@ export function frameToBinnedHeatmap(
     xInterval,
     xHeaderAtEnd,
     xEndInclusive,
+    xTimeAtEnd,
     rowLabels,
     columns,
   };

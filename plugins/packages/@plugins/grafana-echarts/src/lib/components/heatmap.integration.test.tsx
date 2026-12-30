@@ -512,6 +512,39 @@ describe('heatmap tooltip with the rows of core Heatmap', () => {
     expect(tooltipText()).toContain('Requests9.0 req/sBucket4-16');
   });
 
+  // ECharts gives each series its nearest item to the pointer, by the first x dim of the series. The line has its point
+  // at the time of the sample, so the cells next to it must be the cells of the same sample.
+  it.each(['heatmap-rows', 'xMax', 'xMin'])('lists the cells and the line value of one sample for %s', async (kind) => {
+    const [time] = leRowsFrame.fields;
+    const cells = toDataFrame({
+      meta: { type: DataFrameType.HeatmapCells },
+      fields: [
+        { ...time, name: kind },
+        { name: 'yMin', type: FieldType.number, values: [1, 1, 1] },
+        { name: 'yMax', type: FieldType.number, values: [2, 2, 2] },
+        { name: 'Count', type: FieldType.number, values: [10, 20, 30] },
+      ],
+    });
+    const line = toDataFrame({
+      fields: [
+        time,
+        { name: 'rate', type: FieldType.number, values: [101, 102, 103], config: { custom: { seriesType: 'line' } } },
+      ],
+    });
+    const chart = await renderTooltipPanel({
+      frames: [kind === 'heatmap-rows' ? leRowsFrame : cells, line],
+      seriesType: 'heatmap',
+      family: 'heatmap',
+      options: heatmapCanvasOptions({ tooltip: { mode: TooltipDisplayMode.Multi, sort: SortOrder.None } }),
+    });
+    const [x, y] = chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [time.values[1], 1.5]);
+    await dispatch(chart, 'mousemove', x, y);
+    // The second column of `leRowsFrame`, or the second cell.
+    expect(tooltipText()).toContain(
+      kind === 'heatmap-rows' ? 'Heatmap4Heatmap0Heatmap9Heatmap2rate102' : 'Heatmap20rate102'
+    );
+  });
+
   it('shows one row for each bucket of the column in the All mode, and the rows of the cell when pinned', async () => {
     const { chart, x, y } = await hoverCell({
       tooltip: { mode: TooltipDisplayMode.Multi, sort: SortOrder.None },
