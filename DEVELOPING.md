@@ -372,6 +372,14 @@ both standalone ECharts panels and plugins in their own workspace packages.
 }
 ```
 
+`name` is the short name of the target for the people who publish it, for example
+`Relations`. It identifies the target in a manual publish run, so each target must
+have a different one. It is not the plugin ID, which is `id`, and it does not change
+the name in the catalog, which comes from `plugin.json`.
+`environments` lists the catalogs that the target can go to, for example `dev` and
+`ops`. A manual run can publish only to one of these. A release tag of a target with
+`automatic` goes to all of them.
+
 `directory` is relative to the workspace package. It is the directory consumed by
 upstream CD, not the source directory used by the local build and validator.
 `automatic` opts release tags into catalog publishing. `provisioned` allows main
