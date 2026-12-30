@@ -750,10 +750,11 @@ function hasFittedBarLabels(ctx: ChartContext): boolean {
     return false;
   }
   const bars = collectTimeSeriesFields(frames).filter((field) => resolveFieldSeriesType(field, seriesType) === 'bar');
-  // Bars as dense as the `large` mode are too thin for a label, and that mode draws none.
-  return (
-    bars.every((field) => field.values.length < LARGE_MODE_THRESHOLD) &&
-    bars.some((field) => (resolveFieldStyleOptions(field, options).showValues ?? 'never') !== 'never')
+  // A bar series in the `large` mode draws no labels, but the other bar series of the panel can still have them.
+  return bars.some(
+    (field) =>
+      field.values.length < LARGE_MODE_THRESHOLD &&
+      (resolveFieldStyleOptions(field, options).showValues ?? 'never') !== 'never'
   );
 }
 

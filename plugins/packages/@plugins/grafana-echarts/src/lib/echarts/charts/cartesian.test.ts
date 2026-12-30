@@ -134,6 +134,11 @@ describe('cartesian bars: value labels on a resize', () => {
       'bars on a dense line',
       context([frame({ seriesType: 'bar' }), frame({}, LARGE_MODE_THRESHOLD)], { showValues: 'auto' }, 'line'),
     ],
+    [
+      true,
+      'bars with labels next to a dense bar series',
+      context([frame(), frame({}, LARGE_MODE_THRESHOLD)], { showValues: 'auto' }),
+    ],
     [false, 'the labels of a line', context([frame()], { showValues: 'always' }, 'line')],
   ])('gives %s for %s', (expected, _name, ctx) => {
     expect(rebuild(ctx)).toBe(expected);
