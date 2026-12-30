@@ -175,18 +175,18 @@ function binnedHeatmapTooltip(data: BinnedHeatmapData, ctx: BinnedHeatmapTooltip
     };
   };
 
-  // The column with `xStart <= time < xEnd`, as the cells of the converter. A time on the bound of two columns is in
-  // the later column. See "Notes / known limitations" in the parity document of Heatmap.
+  // The column with `xStart <= time < xEnd`, or `xStart < time <= xEnd` with `xEndInclusive`. See "Notes / known
+  // limitations" in the parity document of Heatmap.
   let starts: number[] | undefined;
   const atTime: SyncedTooltip = (time) => {
     starts ??= [...getColumns().keys()].sort((a, b) => a - b);
     let index = nearestIndex(starts, time);
-    if (index >= 0 && starts[index] > time) {
+    if (index >= 0 && (data.xEndInclusive ? starts[index] >= time : starts[index] > time)) {
       index--;
     }
     const column = index >= 0 ? columnOf(starts[index]) : [];
     const [first] = column;
-    if (first == null || time >= first.xEnd) {
+    if (first == null || (data.xEndInclusive ? time > first.xEnd : time >= first.xEnd)) {
       return null;
     }
     const rows = columnRows(column);

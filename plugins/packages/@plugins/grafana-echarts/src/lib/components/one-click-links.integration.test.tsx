@@ -62,7 +62,7 @@ const pointAt = (chart: EChartsType, x: number, y: number) => {
 };
 const laneAt = (chart: EChartsType, lane: number, lanes: number) =>
   pointAt(chart, thirdRow + 5 * MINUTE, (lane + 0.5) / lanes);
-const bucketAt = (chart: EChartsType) => pointAt(chart, leRowsFrame.fields[0].values[1] + 30 * MINUTE, 2.5);
+const bucketAt = (chart: EChartsType) => pointAt(chart, leRowsFrame.fields[0].values[1] - 30 * MINUTE, 2.5);
 
 const start = defaultTimeRange.from.valueOf();
 const linesFrame = toDataFrame({

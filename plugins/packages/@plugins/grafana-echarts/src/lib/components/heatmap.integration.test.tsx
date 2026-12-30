@@ -366,8 +366,15 @@ describe('heatmap Y axis placement, width and label', () => {
   // The width of the color scale when each of its labels has one character.
   const COLOR_SCALE_WIDTH = 41;
 
+  // Each column ends at its sample. One hour later, the three columns fill the time range from end to end.
+  const [timeField, ...bucketFields] = leRowsFrame.fields;
+  const fullWidthFrame = {
+    ...leRowsFrame,
+    fields: [{ ...timeField, values: timeField.values.map((time) => time + 3_600_000) }, ...bucketFields],
+  };
+
   const drawAxis = async (yAxis: PanelOptions['yAxis']) => {
-    const { seriesEvents, axisEvents } = await renderHeatmap([leRowsFrame], { yAxis });
+    const { seriesEvents, axisEvents } = await renderHeatmap([fullWidthFrame], { yAxis });
     const cells = cellRects(seriesEvents);
     return {
       left: Math.min(...cells.map((cell) => cell.x)),
@@ -495,7 +502,7 @@ describe('heatmap tooltip with the rows of core Heatmap', () => {
   const hoverCell = async (options: Partial<PanelOptions>, frame = leRowsFrame, row = 2) => {
     const chart = await renderTooltipPanel({ frames: [frame], seriesType: 'heatmap', family: 'heatmap', options });
     const times: number[] = frame.fields[0].values;
-    const [x, y] = chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [(times[1] + times[2]) / 2, row + 0.5]);
+    const [x, y] = chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [(times[0] + times[1]) / 2, row + 0.5]);
     await dispatch(chart, 'mousemove', x, y);
     return { chart, x, y };
   };
@@ -650,7 +657,7 @@ describe('heatmap tooltip with the rows of core Heatmap', () => {
       options: { rowsFrame: { yBucketScale: { type: 'linear' } }, tooltip: { mode, sort: SortOrder.None } },
     });
     const times: number[] = leRowsFrame.fields[0].values;
-    const [x, y] = chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [(times[1] + times[2]) / 2, 22]);
+    const [x, y] = chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [(times[0] + times[1]) / 2, 22]);
     await dispatch(chart, 'mousemove', x, y);
     expect(tooltipText()).toContain(text);
   });
@@ -673,7 +680,7 @@ describe('heatmap tooltip with the rows of core Heatmap', () => {
     const chart = getChart(container).chart!;
     await waitForFinished(chart);
     const times: number[] = leRowsFrame.fields[0].values;
-    const [x, y] = chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [(times[1] + times[2]) / 2, 1.5]);
+    const [x, y] = chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [(times[0] + times[1]) / 2, 1.5]);
     await dispatch(chart, 'mousemove', x, y);
     await clickAt(chart, x, y);
     expect(tooltipText()).toContain('Value0Bucket1-4');

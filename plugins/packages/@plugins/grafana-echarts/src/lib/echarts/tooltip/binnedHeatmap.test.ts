@@ -250,6 +250,14 @@ describe('buildBinnedHeatmapSyncedTooltip', () => {
     expect(rowsAt(10)).toEqual([['Bucket 1-2', '4', 'color-4', false]]);
   });
 
+  it('takes the column that ends at the time with xEndInclusive', () => {
+    const atEnd = { ...data, xEndInclusive: true };
+    expect(rowsAt(10, atEnd)).toEqual(rowsAt(4));
+    expect(rowsAt(20, atEnd)).toEqual(rowsAt(14));
+    expect(rowsAt(0, atEnd)).toBeUndefined();
+    expect(rowsAt(21, atEnd)).toBeUndefined();
+  });
+
   it('shows the start of the column in the header, and the end for a heatmap-cells frame', () => {
     expect(buildBinnedHeatmapSyncedTooltip(data, ctx)(4)?.header.value).toBe('0');
     expect(buildBinnedHeatmapSyncedTooltip({ ...data, xHeaderAtEnd: true }, ctx)(4)?.header.value).toBe('10');
