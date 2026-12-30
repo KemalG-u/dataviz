@@ -42,9 +42,34 @@ function isFrame(value: unknown): value is Frame {
 	);
 }
 
+function validateColumns(frame: Frame, index: number) {
+	const { fields } = frame.schema;
+	const { values } = frame.data;
+	if (fields.length !== values.length || !values.every((v) => v.length === values[0].length)) {
+		throw new Error(`Frame ${index + 1} needs one equal-length column per field.`);
+	}
+}
+
+// Avoid formatting or mounting a textarea with tens of thousands of lines.
+export function canEditSnapshot(data: Snapshot) {
+	let remaining = 20000;
+	for (const result of Object.values(data.results)) {
+		for (const frame of result.frames ?? []) {
+			for (const column of frame.data.values) {
+				remaining -= column.length;
+				if (remaining < 0) return false;
+			}
+		}
+	}
+	return true;
+}
+
 // Inspect → JSON → DataFrame JSON (from Query) exports an array without a dashboard range.
 export function readData(input: unknown, fallbackRange?: Range): Snapshot {
-	if (isSnapshot(input)) return input;
+	if (isSnapshot(input)) {
+		for (const result of Object.values(input.results)) result.frames?.forEach(validateColumns);
+		return input;
+	}
 	const frames: unknown[] = Array.isArray(input) ? input : [input];
 	const results: Snapshot['results'] = Object.create(null);
 	let from = Number.POSITIVE_INFINITY;
@@ -53,11 +78,7 @@ export function readData(input: unknown, fallbackRange?: Range): Snapshot {
 		if (!isFrame(frame)) {
 			throw new Error('Paste DataFrame JSON (from Query) or a snapshot with range, capturedAt and results.');
 		}
-		const { fields } = frame.schema;
-		const { values } = frame.data;
-		if (fields.length !== values.length || !values.every((v) => v.length === values[0].length)) {
-			throw new Error(`Frame ${index + 1} needs one equal-length column per field.`);
-		}
+		validateColumns(frame, index);
 		for (const time of timestamps(frame)) {
 			from = Math.min(from, time);
 			to = Math.max(to, time);

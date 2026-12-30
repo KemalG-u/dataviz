@@ -78,6 +78,10 @@ test('a single untimed frame uses the current range and rejects mismatched colum
 	assert.deepEqual(data.range, range);
 	assert.deepEqual(data.results.A.frames, [frame]);
 	assert.throws(() => readData({ ...frame, data: { values: [] } }), columnError);
+	assert.throws(
+		() => readData({ ...data, results: { A: { frames: [{ ...frame, data: { values: [] } }] } } }),
+		columnError
+	);
 	assert.throws(() => readData({ series: [] }), frameError);
 });
 
@@ -153,16 +157,12 @@ test('panel drafts and pasted data round-trip in the fragment and clear on scena
 	await assert.rejects(readView(new URL('https://example.org/#data=invalid')));
 });
 
-test('a one-color railway edit upgrades a legacy link and resets cleanly', async () => {
+test('a one-color railway edit stays compact and resets cleanly', async () => {
 	const idx = cases.findIndex((c) => c.label === 'Marey’s railway timetable');
 	const original = JSON.stringify(config(idx), null, 2);
 	const doc = original.replace('#3288c5', 'cyan');
 	assert.notEqual(original, doc);
-	const legacy = new URL('http://127.0.0.1:4176/?scenario=line-marey-s-railway-timetable');
-	legacy.searchParams.set('theme', 'dark');
-	legacy.searchParams.set('to', '1798466400000');
-	legacy.hash = new URLSearchParams({ spec: doc }).toString();
-	const compact = await viewUrl(legacy, await readView(legacy), 'dark');
+	const compact = await viewUrl(new URL('https://example.org/'), { idx, doc, to: 1798466400000 }, 'dark');
 	assert.ok(compact.href.length < 200);
 	assert.equal((await readView(compact)).doc, doc);
 	assert.equal((await viewUrl(compact, { idx, doc: original }, 'dark')).hash, '');
@@ -216,12 +216,4 @@ test('a linked schedule keeps its original time window across days', () => {
 	assert.deepEqual(data.range, { from: Date.UTC(2025, 0, 2, 5), to });
 	assert.equal(times[0], data.range.from);
 	assert.equal(times.at(-1), to);
-});
-
-test('compact edits from before panel descriptions still restore the original color change', async () => {
-	const url = new URL('https://example.org/?scenario=line-marey-s-railway-timetable');
-	// biome-ignore lint/security/noSecrets: Previous playground URL fragment for the railway scenario.
-	url.hash = 'edit=H4sIAAAAAAAAE4tWMkwyMzBPtjA3MTVOTExKS1XSsTAx0zE3NtZRSq5MzFOKBQBw0Eb0IwAAAA';
-	const { doc } = await readView(url);
-	assert.equal(JSON.parse(doc!).panel.fieldConfig.overrides[0].properties[0].value.fixedColor, 'cyan');
 });

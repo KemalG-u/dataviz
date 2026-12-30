@@ -77,13 +77,8 @@ async function decodeDraft(idx: number, encoded: string) {
 	if (typeof draft === 'string') return draft;
 	if (!Array.isArray(draft)) throw new Error('Invalid panel edit.');
 	const [version, start, tail, text] = draft;
-	const original = config(idx);
-	let base = JSON.stringify(original, null, 2);
-	if (version !== (await revision(base))) {
-		// Links made before panel descriptions used offsets into the shorter default JSON.
-		base = JSON.stringify({ ...original, panel: { ...original.panel, description: undefined } }, null, 2);
-		if (version !== (await revision(base))) throw new Error('This link uses a different version of the scenario.');
-	}
+	const base = JSON.stringify(config(idx), null, 2);
+	if (version !== (await revision(base))) throw new Error('This link uses a different version of the scenario.');
 	if (
 		!(Number.isInteger(start) && Number.isInteger(tail)) ||
 		start < 0 ||
@@ -107,7 +102,7 @@ export async function readView(url: URL): Promise<View> {
 	const to = Number(url.searchParams.get('to'));
 	return {
 		idx,
-		doc: edit !== null ? await decodeDraft(idx, edit) : (params.get('spec') ?? undefined),
+		doc: edit !== null ? await decodeDraft(idx, edit) : undefined,
 		to: Number.isSafeInteger(to) && to > 0 && to < 8640000000000000 ? to : undefined,
 		data: encoded ? readData(await decode(encoded)) : undefined,
 	};
