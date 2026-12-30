@@ -106,6 +106,20 @@ describe('cartesian: annotation clustering', () => {
   });
 });
 
+describe('cartesian: joined frame with undefined cells', () => {
+  // The line leaves the cells out, so its second point is not the second row (#1264).
+  it('gives the tooltip the frame row of a point', () => {
+    const frame = toDataFrame({
+      fields: [
+        { name: 'time', type: FieldType.time, values: [1, 2, 3] },
+        { name: 'A', type: FieldType.number, values: [10, undefined, 30] },
+      ],
+    });
+    const resolve = cartesianChartModule.getTooltipFieldResolver?.(context([frame], {}, 'line'));
+    expect(resolve?.({ seriesIndex: 0, dataIndex: 1 } as CallbackDataParams)?.rowIndex).toBe(2);
+  });
+});
+
 describe('cartesian bars: orientation', () => {
   it('puts the categories on y in a tall panel, as core Auto orientation', () => {
     const option = build(context([categoryFrame()], { orientation: VizOrientation.Auto }), 300, 600);
