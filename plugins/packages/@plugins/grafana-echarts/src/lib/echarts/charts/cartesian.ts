@@ -857,8 +857,9 @@ export const cartesianChartModule: ChartModule = {
     // hovered item's `seriesIndex` selects its source field and `dataIndex` its
     // row — the tooltip footer reads that field's data links / labels.
     const fields = cartesianSeriesFields(ctx);
-    // On a time axis, a numeric "Connect null values" leaves null rows out of a line series, so
-    // each series maps its `dataIndex` back to the frame row (see `getDrawnRows`).
+    // On a time axis, a series can have fewer points than the frame has rows: a numeric "Connect null values" leaves
+    // null rows out of a line, and the `undefined` cells of a joined frame are not drawn. So each series maps its
+    // `dataIndex` back to the frame row (see `getDrawnRows`).
     const drawnRows = hasXYSeries(ctx) ? cartesianDrawnRows(ctx) : undefined;
     return (item) => {
       if (item.seriesIndex == null) {
