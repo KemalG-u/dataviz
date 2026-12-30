@@ -349,7 +349,7 @@ the leading `@` after `dataviz/`, unless overridden in
 ### Publishing metadata
 
 A build target can opt in to catalog publishing with `publish` in its package's
-`plugin-ci.json`. Packages without this field remain build-only. This applies to
+`plugin-ci.json`. A target without this field does not go to a plugin catalog. This applies to
 both standalone ECharts panels and plugins in their own workspace packages.
 
 ```json
@@ -385,6 +385,11 @@ upstream CD, not the source directory used by the local build and validator.
 `automatic` opts release tags into catalog publishing. `provisioned` allows main
 and release-tag rollout; branch builds remain catalog-only. Each new plugin must
 choose these policies explicitly.
+
+The publish workflows do not read these fields yet.
+[#628](https://github.com/grafana/dataviz/pull/628) adds this. Until then,
+`plugin-publish.yml` and `release-please.yml` contain the Relations plugin and its
+`dev` and `ops` catalogs as fixed values.
 
 ### Standalone commands
 
