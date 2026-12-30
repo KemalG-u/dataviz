@@ -139,7 +139,7 @@ export function addCoreHeatmapOptions(builder: PanelOptionsEditorBuilder<PanelOp
     .addSelect({
       path: 'rowsFrame.layout',
       name: 'Tick alignment',
-      description: 'The position of the label on each bucket. Auto uses the le or ge labels of the data.',
+      description: 'Label at the top (le), middle (unknown) or bottom (ge) of each bucket. Auto uses the data.',
       defaultValue: HeatmapCellLayout.auto,
       category: yAxisCategory,
       settings: {

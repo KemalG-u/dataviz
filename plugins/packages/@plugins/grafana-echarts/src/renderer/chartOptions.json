@@ -5197,7 +5197,7 @@
       },
       {
         "path": "rowsFrame.layout",
-        "description": "The position of the label on each bucket. Auto uses the le or ge labels of the data.",
+        "description": "Label at the top (le), middle (unknown) or bottom (ge) of each bucket. Auto uses the data.",
         "tier": "default",
         "default": "auto",
         "schema": { "enum": ["auto", "le", "unknown", "ge"] },
