@@ -35,6 +35,7 @@ import {
 export const heatmapChartModule: ChartModule = {
   legend: DEFAULT_CHART_LEGEND,
   rebuildOnResize: rebuildAnnotationsOnResize,
+  measureGridWidth: rebuildAnnotationsOnResize,
   updateAxesOnResize: (ctx) => (ctx.options.heatmapLayout ?? heatmapLayoutDefault) !== 'matrix',
 
   getDataIssue(ctx) {
