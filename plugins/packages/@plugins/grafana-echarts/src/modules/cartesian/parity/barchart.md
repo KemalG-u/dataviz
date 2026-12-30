@@ -25,6 +25,7 @@ The rendered tests of each option are in
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------ |
 | X Axis field picker                    | `xField`: the field gives the categories. Unset, x is the time field, else the first string field                               | Supported    |
 | Orientation (auto/horizontal/vertical) | `orientation`: category y-axis with `inverse`, value axes on x. Category x-axis and bar panels only                             | Supported    |
+| Tick labels of horizontal bars         | `xAxis.minInterval` from the plot width and the widest label, as core, and `axisLabel.hideOverlap`                              | Supported    |
 | Rotate x tick labels                   | `xAxis.axisLabel.rotate` (`xTickRotate`)                                                                                        | Supported    |
 | X tick label max length                | `xTickLabelMaxLength`: label formatter cuts rotated labels, as core                                                             | Supported    |
 | X-axis labels minimum spacing          | `xTickLabelSpacing`: `axisLabel.interval` from the category width. Category x-axis only                                         | Supported    |

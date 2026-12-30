@@ -1,5 +1,6 @@
 import { VizOrientation } from '@grafana/schema';
 import { barRects, categoryFrame, drawnTexts, renderBars } from 'test/barCanvas';
+import { measureTextWidth } from 'lib/grafana/fitFontSize';
 import { theme } from 'test/panel';
 
 // Orientation (core Bar chart `orientation`): Auto turns the bars in a panel
@@ -74,5 +75,39 @@ describe('bar orientation', () => {
     const labels = [...drawnTexts(axis), ...drawnTexts(grid)].filter(({ text }) => /^Q\d$/.test(text));
     expect(labels).toHaveLength(4);
     expect(new Set(labels.map(({ y }) => Math.round(y))).size).toBe(1);
+  });
+
+  // #1363
+  it.each([
+    { name: 'short names', width: 340, values: [1e9, 4e8, 2e8, 1e8] },
+    { name: 'a range just above a tick', width: 340, values: [1.23e9, 4e8, 2e8, 1e8] },
+    {
+      name: 'long names',
+      width: 340,
+      values: [1.23e9, 4e8, 2e8, 1e8],
+      labels: ['a long category name', 'b', 'c', 'd'],
+    },
+    { name: 'a wide panel', width: 600, values: [9.87e8, 4e8, 2e8, 1e8] },
+  ])('keeps the byte labels of horizontal bars apart, from 0 B: $name', async ({ width, values, labels }) => {
+    const bytes = categoryFrame([{ name: 'A', values, config: { unit: 'decbytes' } }], labels);
+    const { axis } = await renderBars(
+      [bytes],
+      { orientation: VizOrientation.Horizontal, showValues: 'never' },
+      { width, height: 300 }
+    );
+    const ticks = drawnTexts(axis)
+      .filter(({ text }) => /^[\d.]+ [kMG]?B$/.test(text))
+      .sort((a, b) => a.x - b.x);
+    const widthOf = (text: string) =>
+      measureTextWidth({ text, fontSize: 12, fontFamily: theme.typography.fontFamily }) ?? 0;
+
+    expect(ticks[0].text).toBe('0 B');
+    expect(ticks.length).toBeGreaterThan(2);
+    const steps = ticks.slice(1).map((tick, i) => tick.x - ticks[i].x);
+    const last = ticks[ticks.length - 1];
+    expect(last.x + widthOf(last.text) / 2).toBeLessThanOrEqual(width);
+    // The labels are centered on their ticks, and no label is missing between two others.
+    steps.forEach((step, i) => expect(step).toBeGreaterThan((widthOf(ticks[i].text) + widthOf(ticks[i + 1].text)) / 2));
+    steps.forEach((step) => expect(step).toBeCloseTo(steps[0], 0));
   });
 });

@@ -2,6 +2,7 @@ import {
   getCoreYAxisTicks,
   getCoreYRange,
   getCoreYTickIncrement,
+  getLabelTickIncrement,
   getSeriesExtents,
   getTicksInRange,
   getYTickDecimals,
@@ -104,6 +105,31 @@ describe('getTicksInRange', () => {
     expect(getTicksInRange(0, 1, NaN)).toEqual([]);
     expect(getTicksInRange(0, 1, 1e-9)).toEqual([]);
     expect(getTicksInRange(2, 1, 1)).toEqual([]);
+  });
+});
+
+describe('getLabelTickIncrement', () => {
+  it('gives the smallest step with space for the widest label', () => {
+    // 300 px for 0 to 100: a step of 20 has 60 px, and a step of 25 has 75 px.
+    expect(getLabelTickIncrement(0, 100, 300, () => 60)).toBe(20);
+    expect(getLabelTickIncrement(0, 100, 300, () => 61)).toBe(25);
+    expect(getLabelTickIncrement(0, 100, 300, (tick) => (tick === 80 ? 61 : 20))).toBe(25);
+  });
+
+  it('counts the ticks of the range that ECharts rounds to the step', () => {
+    // 0 to 123 with a step of 25 ends at 125: 5 steps of 60 px.
+    expect(getLabelTickIncrement(0, 123, 300, () => 60)).toBe(25);
+    expect(getLabelTickIncrement(-40, 100, 300, () => 60)).toBe(50);
+  });
+
+  it('gives a step of the full range when no two labels fit', () => {
+    expect(getLabelTickIncrement(0, 100, 300, () => 1000)).toBe(100);
+  });
+
+  it('gives no step without a range or a layout', () => {
+    expect(getLabelTickIncrement(5, 5, 300, () => 60)).toBeUndefined();
+    expect(getLabelTickIncrement(0, Infinity, 300, () => 60)).toBeUndefined();
+    expect(getLabelTickIncrement(0, 100, 0, () => 60)).toBeUndefined();
   });
 });
 

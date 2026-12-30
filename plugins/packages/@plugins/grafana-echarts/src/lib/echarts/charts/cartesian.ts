@@ -1,6 +1,19 @@
 import { getDuplicateFieldIssue, getFieldShapeIssue, getTextNumberIssue } from './dataShape';
-import { type DataFrame, type Field, getFieldDisplayName, type GrafanaTheme2 } from '@grafana/data';
-import { AxisPlacement, BarAlignment, type GraphFieldConfig, StackingMode, TooltipDisplayMode } from '@grafana/schema';
+import {
+  type DataFrame,
+  type Field,
+  formattedValueToString,
+  getFieldDisplayName,
+  type GrafanaTheme2,
+} from '@grafana/data';
+import {
+  AxisPlacement,
+  BarAlignment,
+  type GraphFieldConfig,
+  StackingMode,
+  TooltipDisplayMode,
+  VizOrientation,
+} from '@grafana/schema';
 import { type BarSeriesOption, type LineSeriesOption, type MarkLineComponentOption } from 'echarts';
 import {
   type CartesianAxisOption,
@@ -82,7 +95,7 @@ import {
   buildTimeSeriesLegendItems,
 } from 'lib/echarts/options/legendItems';
 import { buildThresholdMarks } from 'lib/echarts/options/thresholds';
-import { getCartesianSeriesColor, getFieldValueFormatters } from 'lib/echarts/style';
+import { getCartesianSeriesColor, getFieldValueFormatters, getValueFormatter } from 'lib/echarts/style';
 import { buildAnnotationTooltipModel } from 'lib/echarts/tooltip/annotation';
 import { indexedFormatterResolver, tooltipItemColor } from 'lib/echarts/tooltip/model';
 import { getPointerTooltipOption } from 'lib/echarts/tooltip/option';
@@ -98,8 +111,10 @@ import {
   resolveFieldThresholds,
   thresholdDisplayForMode,
 } from 'lib/grafana/fields/thresholds';
+import { measureTextWidth } from 'lib/grafana/fitFontSize';
 import { isNumberField } from 'lib/grafana/narrowing';
 import { getXTickSpacing } from 'lib/echarts/axes/xTickSpacing';
+import { type SeriesPoints } from 'lib/echarts/tooltip/proximity';
 import { getSeriesExtents } from 'lib/echarts/axes/yTicks';
 import { getTimeXTicks } from 'lib/echarts/axes/timeXTicks';
 import { getTimeAxisLabelFormatter, isUtcTimeZone } from 'lib/grafana/timeAxisFormat';
@@ -120,6 +135,9 @@ import {
 } from './types';
 import { buildCandlestickExemplarSeries, buildTimeExemplarSeries } from './exemplars';
 import { buildHistogramChartOption, buildHistogramLegendItems, getHistogramDataIssue } from './histogram';
+
+/** The ECharts gap between an axis and its labels. https://echarts.apache.org/en/option.html#yAxis.axisLabel.margin */
+const CATEGORY_LABEL_MARGIN = 8;
 
 // The default emphasis only makes the color a little lighter, which you cannot see on a line with no points. `bolder`
 // adds 1 px. ECharts has one emphasis state, so the line of the tooltip point gets it too.
@@ -378,6 +396,17 @@ function isHorizontalCategory(
   return seriesType === 'bar' && isHorizontalBars(options.orientation, true, plotWidth, plotHeight);
 }
 
+/** Horizontal bars pick the ticks of their value axis from the plot width, and a new size can turn Auto bars. */
+function canBeHorizontal(ctx: ChartContext): boolean {
+  return (
+    ctx.seriesType === 'bar' &&
+    ctx.frames.length > 0 &&
+    !isHistogramPanel(ctx) &&
+    !hasXYSeries(ctx) &&
+    ctx.options.orientation !== VizOrientation.Vertical
+  );
+}
+
 /** Category-axis cartesian: plain y-values over a category x-axis, or horizontal bars. */
 function buildCategoryOption(
   ctx: ChartContext<CartesianSingleValueSeriesType>,
@@ -394,8 +423,19 @@ function buildCategoryOption(
   const categoryData = categoryCartesianToEChartsOption({ ...ctx, seriesType }, { horizontal, plotLength });
   const axisStyle = getCartesianAxisStyle(theme);
 
-  // One value axis per distinct field unit; each series is pinned to its unit's axis.
+  const categories = categoryData.categories ?? [];
+  const baseSeries = categoryData.series;
+  const seriesArray = Array.isArray(baseSeries) ? baseSeries : baseSeries ? [baseSeries] : [];
   const fields = cartesianSeriesFields(ctx);
+  const fieldExtents = horizontal ? categoryPoints({ ...ctx, seriesType }).map(getPointsExtent) : [];
+  const labelSpace = Math.max(
+    getBarLabelSpace(seriesArray, horizontal),
+    getMaxLabelOverhang(fields, fieldExtents, theme, timeZone)
+  );
+  const gridLegend = isGrafanaLegend ? undefined : options.legend;
+  const grid = getCartesianGrid(gridLegend, { right: labelSpace });
+
+  // One value axis per distinct field unit; each series is pinned to its unit's axis.
   const axes = buildCartesianYAxes({
     fields,
     baseYAxis: cartesianCategoryDefaultOptions.yAxis,
@@ -405,12 +445,18 @@ function buildCategoryOption(
     fallbackFormatter: formatValue,
     zlevel: options.zLevel?.axis,
     horizontal,
+    ...(horizontal && plotWidth != null
+      ? {
+          coreTicks: {
+            axisLength: plotWidth - getCategoryAxisSpace(categories, theme) - Number(grid.left) - Number(grid.right),
+            fieldExtents,
+          },
+        }
+      : {}),
     ...getBarFieldSets(fields, ctx),
     colorOf: (field) => getCartesianSeriesColor(field, ctx.frames, theme),
   });
 
-  const baseSeries = categoryData.series;
-  const seriesArray = Array.isArray(baseSeries) ? baseSeries : baseSeries ? [baseSeries] : [];
   const indexedSeries = seriesArray.map((cartesian, i) => ({
     ...withLineEmphasis(cartesian, BOLDER_LINE),
     ...(horizontal
@@ -423,7 +469,6 @@ function buildCategoryOption(
   // no grid lines or ticks, and "Highlight full area on hover" draws a band over
   // the hovered category. The x tick options (rotation, max length, minimum
   // spacing) apply to the labels.
-  const categories = categoryData.categories ?? [];
   const categoryAxis: CartesianAxisOption = {
     data: categories,
     axisLabel: getCategoryTickLabel(options, categories.length, plotLength),
@@ -434,7 +479,6 @@ function buildCategoryOption(
       : {}),
   };
   const spacing = getAxisGridSpacing(axes);
-  const labelSpace = getBarLabelSpace(seriesArray, horizontal);
   const hasAxisName = (axes.leftNameCount ?? 0) + (axes.rightNameCount ?? 0) > 0;
   const extraAxisSpacing = hasAxisName
     ? horizontal
@@ -448,7 +492,7 @@ function buildCategoryOption(
     ...cartesianCategoryDefaultOptions,
     legend: resolveEChartsLegend(isGrafanaLegend, options.legend, theme),
     grid: {
-      ...getCartesianGrid(isGrafanaLegend ? undefined : options.legend, extraAxisSpacing),
+      ...getCartesianGrid(gridLegend, extraAxisSpacing),
       ...(hasAxisName ? OUTER_BOUNDS_GRID : {}),
     },
     ...(horizontal
@@ -463,6 +507,45 @@ function buildCategoryOption(
         }),
     series,
   };
+}
+
+/** The space (px) of the category names left of horizontal bars, with the ECharts label margin. */
+function getCategoryAxisSpace(categories: unknown[], theme: GrafanaTheme2): number {
+  const text = categories.map(String).reduce((longest, name) => (name.length > longest.length ? name : longest), '');
+  const { fontFamily } = theme.typography;
+  return (measureTextWidth({ text, fontSize: AXIS_FONT_SIZE, fontFamily }) ?? 0) + CATEGORY_LABEL_MARGIN;
+}
+
+/**
+ * The space (px) right of horizontal bars for the last tick label of the value axis.
+ * The label is centered on the end of the axis, and `containLabel` does not keep that half. The label of the
+ * highest value stands for it, because the ticks come after the layout. Its digits are measured as 0, a wide
+ * digit, because the tick has other digits: 1.40 GB is wider than 1.23 GB.
+ */
+function getMaxLabelOverhang(
+  fields: Field[],
+  fieldExtents: Array<[number, number] | undefined>,
+  theme: GrafanaTheme2,
+  timeZone?: string
+): number {
+  const { fontFamily } = theme.typography;
+  const widths = fieldExtents.map((extent, i) => {
+    const text =
+      extent && fields[i] ? formattedValueToString(getValueFormatter(fields[i], theme, timeZone)(extent[1])) : '';
+    return measureTextWidth({ text: text.replace(/\d/g, '0'), fontSize: AXIS_FONT_SIZE, fontFamily }) ?? 0;
+  });
+  return Math.ceil(Math.max(0, ...widths) / 2);
+}
+
+/** The lowest and the highest drawn value of a series. */
+function getPointsExtent({ y }: SeriesPoints): [number, number] | undefined {
+  let extent: [number, number] | undefined;
+  for (const value of Array.from(y)) {
+    if (value != null && Number.isFinite(value)) {
+      extent = extent ? [Math.min(extent[0], value), Math.max(extent[1], value)] : [value, value];
+    }
+  }
+  return extent;
 }
 
 /**
@@ -820,7 +903,7 @@ export const cartesianChartModule: ChartModule = {
   // https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/xychart/module.tsx
   singleTooltipOnly: (ctx) =>
     isHistogramPanel(ctx) || isNumberXScatter(ctx.seriesType, framesHaveTimeField(ctx.frames)),
-  rebuildOnResize: (ctx) => rebuildAnnotationsOnResize(ctx) || hasFittedBarLabels(ctx),
+  rebuildOnResize: (ctx) => rebuildAnnotationsOnResize(ctx) || hasFittedBarLabels(ctx) || canBeHorizontal(ctx),
   measureGridWidth: rebuildAnnotationsOnResize,
   // Not for a category axis: a new size can turn its bars, and then the series change too.
   updateAxesOnResize: (ctx) => isHistogramPanel(ctx) || (!isMultiValueSeriesType(ctx.seriesType) && hasXYSeries(ctx)),

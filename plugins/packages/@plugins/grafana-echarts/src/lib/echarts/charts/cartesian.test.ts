@@ -151,6 +151,37 @@ describe('cartesian bars: value labels on a resize', () => {
 });
 
 describe('cartesian bars: orientation', () => {
+  it('builds the option again on a resize only for category bars that can be horizontal (#1363)', () => {
+    const rebuild = cartesianChartModule.rebuildOnResize as (ctx: ChartContext) => boolean;
+    const { Auto, Horizontal, Vertical } = VizOrientation;
+    expect(rebuild(context([categoryFrame()], { orientation: Horizontal }))).toBe(true);
+    expect(rebuild(context([categoryFrame()], { orientation: Auto }))).toBe(true);
+    expect(rebuild(context([categoryFrame()], { orientation: Vertical }))).toBe(false);
+    expect(rebuild(context([categoryFrame()], { orientation: Horizontal }, 'line'))).toBe(false);
+  });
+
+  it('gives the value axis a tick step from the plot width, on horizontal bars only (#1363)', () => {
+    const axisOf = (orientation: VizOrientation, plotWidth: number, values = [0, 50, 100]) => {
+      const frame = toDataFrame({
+        fields: [
+          { name: 'category', type: FieldType.string, values: ['a', 'b', 'c'] },
+          { name: 'A', type: FieldType.number, values, config: { unit: 'decbytes' } },
+        ],
+      });
+      const option = build(context([frame], { orientation }), plotWidth);
+      const axis = orientation === VizOrientation.Horizontal ? option.xAxis : option.yAxis;
+      return (axis as Array<{ minInterval?: number; axisLabel?: { hideOverlap?: boolean } }>)[0];
+    };
+    const narrow = axisOf(VizOrientation.Horizontal, 200);
+    const wide = axisOf(VizOrientation.Horizontal, 800);
+    expect(narrow.axisLabel?.hideOverlap).toBe(true);
+    expect(narrow.minInterval).toBeGreaterThan(wide.minInterval ?? Infinity);
+    expect(axisOf(VizOrientation.Vertical, 200)).not.toHaveProperty('minInterval');
+    expect(axisOf(VizOrientation.Vertical, 200).axisLabel).not.toHaveProperty('hideOverlap');
+    // With no drawn value, ECharts picks the ticks.
+    expect(axisOf(VizOrientation.Horizontal, 200, [NaN, NaN, NaN])).not.toHaveProperty('minInterval');
+  });
+
   it('puts the categories on y in a tall panel, as core Auto orientation', () => {
     const option = build(context([categoryFrame()], { orientation: VizOrientation.Auto }), 300, 600);
     expect(option.yAxis).toMatchObject({ type: 'category', inverse: true });

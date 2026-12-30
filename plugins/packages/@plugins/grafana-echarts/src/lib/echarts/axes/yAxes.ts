@@ -1,4 +1,4 @@
-import { type Field, type GrafanaTheme2, type ValueFormatter } from '@grafana/data';
+import { type Field, formattedValueToString, type GrafanaTheme2, type ValueFormatter } from '@grafana/data';
 import { AxisColorMode, AxisPlacement, type GraphFieldConfig, ScaleDistribution, StackingMode } from '@grafana/schema';
 import { type TimeAxisBaseOption } from 'echarts/types/src/coord/axisCommonTypes';
 import { type CartesianAxisOption, type YAXisOption } from 'echarts/types/src/coord/cartesian/AxisModel';
@@ -12,7 +12,9 @@ import {
   getFieldMinMax,
   isRightAxisField,
 } from 'lib/grafana/fields/fieldConfig';
-import { getCoreYAxisTicks } from 'lib/echarts/axes/yTicks';
+import { getXTickSpace } from 'lib/echarts/axes/xTickSpacing';
+import { getCoreYAxisTicks, getLabelTickIncrement } from 'lib/echarts/axes/yTicks';
+import { measureTextWidth } from 'lib/grafana/fitFontSize';
 import { fromSymlog, getSymlogRange, getSymlogTicks, toSymlog } from 'lib/echarts/axes/symlog';
 
 /** Horizontal gap (px) between stacked axes sharing a side. */
@@ -143,6 +145,11 @@ export function getFieldAxisSides(fields: Field[], percentFields?: Set<Field>): 
   return fields.map((field) => sideOf.get(unitGroupOf(field, percentFields)) ?? 'left');
 }
 
+interface CoreTicksInput {
+  axisLength: number;
+  fieldExtents: Array<[number, number] | undefined>;
+}
+
 /**
  * Build one y-axis per distinct field unit and map each series (field) to its
  * axis. Placement rules mirror core Grafana:
@@ -198,9 +205,10 @@ export function buildCartesianYAxes(params: {
   colorOf?: (field: Field) => string | undefined;
   /**
    * The length in pixels of the value axes and the drawn extent of each field. With both, a linear axis gets
-   * the range and the ticks of core (see `getCoreYAxisTicks`).
+   * the range and the ticks of core (see `getCoreYAxisTicks`). With `horizontal`, it gets the smallest tick step
+   * at which its labels do not touch (see `getGroupMinInterval`).
    */
-  coreTicks?: { axisLength: number; fieldExtents: Array<[number, number] | undefined> };
+  coreTicks?: CoreTicksInput;
   /** The limits of each axis after a drag zoom (`useXYZoom`). They replace the range of the settings. */
   zoom?: AxisLimits[];
 }): CartesianYAxes {
@@ -292,7 +300,7 @@ export function buildCartesianYAxes(params: {
       ...limits,
     };
     const ticks =
-      percent || threshold != null
+      percent || threshold != null || horizontal
         ? undefined
         : getGroupCoreTicks(groupFields, fields, range, custom, coreTicks, limits);
     // A symlog axis has its ticks at the symlog positions of the tick values. ECharts draws the ticks in the range.
@@ -303,6 +311,21 @@ export function buildCartesianYAxes(params: {
             .map((value) => toSymlog(value, threshold))
             .concat(limits ? [limits.min, limits.max] : [])
         : ticks?.ticks;
+    const minInterval =
+      horizontal && threshold == null && !hidden
+        ? getGroupMinInterval(groupFields, fields, range, coreTicks, (value) =>
+            getXTickSpace(
+              Math.min(
+                custom.axisWidth || Infinity,
+                measureTextWidth({
+                  text: formattedValueToString(formatter(value)),
+                  fontSize: AXIS_FONT_SIZE,
+                  fontFamily: theme.typography.fontFamily,
+                }) ?? 0
+              )
+            )
+          )
+        : undefined;
     const color = custom.axisColorMode === AxisColorMode.Series ? colorOf?.(representative) : undefined;
     const name = !hidden && custom.axisLabel ? custom.axisLabel : undefined;
     if (name) {
@@ -314,6 +337,8 @@ export function buildCartesianYAxes(params: {
       zlevel,
       ...range,
       ...(ticks ? { min: ticks.min, max: ticks.max } : {}),
+      // https://echarts.apache.org/en/option.html#xAxis.minInterval
+      ...(minInterval != null ? { minInterval } : {}),
       splitLine: { show: custom.axisGridShow ?? showSplitLine },
       // "Show border" draws the axis line, and its ticks, in the axis color (core `UPlotAxisBuilder`).
       // The grid lines follow the custom `axisTick` values of the core ticks.
@@ -353,9 +378,10 @@ export function buildCartesianYAxes(params: {
               // A log axis keeps the labels of its limits, because a range between two powers has no tick.
               // https://echarts.apache.org/en/option.html#yAxis.axisLabel.showMinLabel
               ...(limits && !tickValues && range.type !== 'log' ? { showMinLabel: false, showMaxLabel: false } : {}),
-              // The powers of a symlog axis are near each other at a large range.
+              // The powers of a symlog axis are near each other at a large range. Along x, a label needs more space
+              // than on a vertical axis, and a log axis has no `minInterval`.
               // https://echarts.apache.org/en/option.html#yAxis.axisLabel.hideOverlap
-              ...(threshold != null ? { hideOverlap: true } : {}),
+              ...(threshold != null || horizontal ? { hideOverlap: true } : {}),
               // "Axis > Width": a longer label is cut. On a vertical axis, the invisible background makes each
               // label a box, so the plot starts at the same position with short and long labels, and at the
               // position of core, which gives the axis this size. Without a background, ECharts measures only
@@ -388,6 +414,35 @@ export function buildCartesianYAxes(params: {
   return { yAxis, seriesYAxisIndex, leftAxisCount, rightAxisCount, leftNameCount, rightNameCount };
 }
 
+/** The extent of the drawn values of the fields of one axis. Undefined with no drawn value. */
+function getGroupExtent(groupFields: Field[], fields: Field[], { fieldExtents }: CoreTicksInput) {
+  const extents = groupFields.flatMap((field) => fieldExtents[fields.indexOf(field)] ?? []);
+  return extents.length > 0 ? { min: Math.min(...extents), max: Math.max(...extents) } : undefined;
+}
+
+/**
+ * The smallest tick step at which the labels of a value axis along x do not touch. `spaceOf` gives the space in
+ * pixels of the label of a value. Undefined for a log axis, without a layout or with no drawn value.
+ */
+function getGroupMinInterval(
+  groupFields: Field[],
+  fields: Field[],
+  range: AxisRange,
+  coreTicks: CoreTicksInput | undefined,
+  spaceOf: (value: number) => number
+) {
+  const extent = coreTicks && getGroupExtent(groupFields, fields, coreTicks);
+  if (!extent || range.type === 'log') {
+    return undefined;
+  }
+  const zero = range.scale === false ? 0 : undefined;
+  const min =
+    typeof range.min === 'function' ? range.min(extent) : (range.min ?? Math.min(extent.min, zero ?? Infinity));
+  const max =
+    typeof range.max === 'function' ? range.max(extent) : (range.max ?? Math.max(extent.max, zero ?? -Infinity));
+  return getLabelTickIncrement(min, max, coreTicks.axisLength, spaceOf);
+}
+
 /**
  * The core range and ticks of a linear axis that fits the data: not a log, centered zero or bar axis
  * (`range` has no `scale` or `type`). Undefined without a layout or with no drawn value.
@@ -397,24 +452,21 @@ function getGroupCoreTicks(
   fields: Field[],
   range: AxisRange,
   custom: GraphFieldConfig,
-  coreTicks: { axisLength: number; fieldExtents: Array<[number, number] | undefined> } | undefined,
+  coreTicks: CoreTicksInput | undefined,
   limits: AxisLimits | undefined
 ) {
   if (!coreTicks || coreTicks.axisLength <= 0 || range.type || range.scale != null || custom.axisCenteredZero) {
     return undefined;
   }
-  const extents = groupFields.flatMap((field) => {
-    const extent = coreTicks.fieldExtents[fields.indexOf(field)];
-    return extent ? [extent] : [];
-  });
-  if (extents.length === 0) {
+  const extent = getGroupExtent(groupFields, fields, coreTicks);
+  if (!extent) {
     return undefined;
   }
   const { min, max, decimals } = { ...getFieldConfigFromField(groupFields[0]), ...limits };
   return getCoreYAxisTicks(
     {
-      dataMin: Math.min(...extents.map(([low]) => low)),
-      dataMax: Math.max(...extents.map(([, high]) => high)),
+      dataMin: extent.min,
+      dataMax: extent.max,
       softMin: limits ? undefined : (custom.axisSoftMin ?? undefined),
       softMax: limits ? undefined : (custom.axisSoftMax ?? undefined),
       hardMin: min ?? undefined,
