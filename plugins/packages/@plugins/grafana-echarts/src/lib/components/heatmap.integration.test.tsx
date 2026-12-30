@@ -17,7 +17,7 @@ import {
   sparseCellsFrame,
   wideSparseCellsFrame,
 } from 'test/heatmapCanvas';
-import { type DataFrame, DataFrameType, FieldType, toDataFrame } from '@grafana/data';
+import { type DataFrame, DataFrameType, dateTimeFormat, FieldType, toDataFrame } from '@grafana/data';
 import { AxisPlacement, HeatmapCellLayout, SortOrder, TooltipDisplayMode } from '@grafana/schema';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { TooltipActionContext } from 'lib/components/tooltip/tooltipActionContext';
@@ -539,10 +539,10 @@ describe('heatmap tooltip with the rows of core Heatmap', () => {
     });
     const [x, y] = chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [time.values[1], 1.5]);
     await dispatch(chart, 'mousemove', x, y);
-    // The second column of `leRowsFrame`, or the second cell.
-    expect(tooltipText()).toContain(
-      kind === 'heatmap-rows' ? 'Heatmap4Heatmap0Heatmap9Heatmap2rate102' : 'Heatmap20rate102'
-    );
+    // The time of the sample, then the second column of `leRowsFrame`, or the second cell.
+    const header = dateTimeFormat(time.values[1], { timeZone: 'utc' });
+    const rows = kind === 'heatmap-rows' ? 'Heatmap4Heatmap0Heatmap9Heatmap2rate102' : 'Heatmap20rate102';
+    expect(tooltipText()).toContain(`${header}${rows}`);
   });
 
   it('shows one row for each bucket of the column in the All mode, and the rows of the cell when pinned', async () => {
