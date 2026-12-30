@@ -82,6 +82,9 @@ describe('cartesian: annotation clustering', () => {
     expect(rebuild(ctx(24, [frame]))).toBe(true);
     expect(rebuild(ctx(-1, [frame]))).toBe(false);
     expect(rebuild(ctx(24, []))).toBe(false);
+    // The clusters read the grid width of the last draw, so the same charts measure it.
+    expect(cartesianChartModule.measureGridWidth?.(ctx(24, [frame]))).toBe(true);
+    expect(cartesianChartModule.measureGridWidth?.(ctx(-1, [frame]))).toBe(false);
   });
 
   // Core joins the markers by their distance in the plot. The chart is wider than the grid by its value axes.
