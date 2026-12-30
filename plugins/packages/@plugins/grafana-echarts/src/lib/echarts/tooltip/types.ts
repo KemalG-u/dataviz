@@ -4,6 +4,7 @@ import { type TooltipOption } from 'echarts/types/dist/shared';
 import { type HeatmapColumn } from 'lib/echarts/converters/heatmapColumn';
 import { type HeatmapColorScale } from 'lib/echarts/options/heatmapVisualMap';
 import { type TimelineMode } from 'lib/grafana/timeline/types';
+import { type DataLinkSupplier } from 'lib/grafana/dataLinks';
 
 /**
  * ECharts tooltip trigger: cartesian time series share an x axis; pie/radar hover per item.
@@ -60,7 +61,7 @@ export interface TooltipModel {
    * focused, i.e. Single mode / a single hovered slice). The React footer reads
    * data links and label-based ad-hoc filters from it. Kept as raw `Field`/row so
    * the ECharts layer stays free of `@grafana/ui` (the footer resolves links
-   * there instead). In multi-row ("All") tooltips this is unset; each row carries
+   * there instead). In "All" tooltips of several series this is unset; each row carries
    * its own `source` and the overlay picks the clicked row's (see {@link TooltipRow}).
    * Also unset for families with no clean item→field mapping (heatmap cells,
    * hierarchy nodes), which render no footer.
@@ -192,6 +193,8 @@ export interface TooltipHeaderItem {
 export interface TooltipSource {
   field: Field;
   rowIndex: number;
+  /** The data links of a value that is not the value of the row, as a calculated slice. Default: the links of the row. */
+  getLinks?: DataLinkSupplier;
 }
 
 /**
@@ -255,10 +258,14 @@ export type TooltipValueFormatterResolver = (item: {
  */
 export type TooltipSink = (model: TooltipModel) => void;
 
-/** The tooltip of the panel at the time of another panel, or `null` when it has no row at that time. */
-export type SyncedTooltip = (time: number) => TooltipModel | null;
+/**
+ * The tooltip of the panel at the time of another panel, or `null` when it has no row at that time. `timeToX` gives the
+ * pixel of a time, for a limit in pixels.
+ */
+export type SyncedTooltip = (time: number, timeToX: (time: number) => number) => TooltipModel | null;
 
-export type PointerTooltip = (x: number, y: number) => TooltipModel | null;
+/** The tooltip at the axis values of the pointer. `xToPixel` gives the pixel of an x value, for a limit in pixels. */
+export type PointerTooltip = (x: number, y: number, xToPixel: (x: number) => number) => TooltipModel | null;
 
 /**
  * The "All"-mode tooltip options shared with Grafana's common tooltip: hide rows

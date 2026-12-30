@@ -11,7 +11,7 @@ import {
   isRelationsSeriesType,
 } from 'lib/echarts/charts/narrowing';
 import { resolveChartModule } from 'lib/echarts/charts/registry';
-import { type BaseOptionParts, type ChartContext, type ChartModule } from 'lib/echarts/charts/types';
+import { type BaseOptionParts, type ChartContext, type ChartModule, type ResizeOption } from 'lib/echarts/charts/types';
 import { framesHaveTimeField } from 'lib/echarts/converters/frames';
 import { isHistogramPanel } from 'lib/echarts/converters/histogram';
 import { applyEditorModeDefaults } from 'lib/echarts/options/editorMode';
@@ -47,6 +47,7 @@ export function buildPanelChartOption(
     gridWidth,
     plotTop,
     viewRoot,
+    zoom,
     tooltipSink,
     tooltipPointerTime,
   }: BaseOptionParts & { tooltipSink?: TooltipSink }
@@ -77,6 +78,7 @@ export function buildPanelChartOption(
     gridWidth,
     plotTop,
     viewRoot,
+    zoom,
     tooltipPointerTime,
   });
   if (!echartOption) {
@@ -107,7 +109,9 @@ export function buildPanelChartOption(
       : undefined;
 
   // The cursor is armed programmatically in useChartOption after `setOption`.
-  const isTimeAxis = hasTimeBrush(ctx, chartModule, hasTimeField, axisType);
+  // The brush of a number x axis zooms the axes (`useXYZoom`).
+  const hasBrush =
+    hasTimeBrush(ctx, chartModule, hasTimeField, axisType) || isNumberXScatter(ctx.seriesType, hasTimeField);
 
   return {
     ...echartOption,
@@ -117,7 +121,7 @@ export function buildPanelChartOption(
     // were tried and could not fire early enough to help. See `resolveAnimation`.
     animation: isPreview ? false : resolveAnimation(ctx.options),
     ...(!isPreview && axisPointer ? { axisPointer } : {}),
-    ...(!isPreview && isTimeAxis ? { brush: getTimeBrushOption(ctx.theme) } : {}),
+    ...(!isPreview && hasBrush ? { brush: getTimeBrushOption(ctx.theme) } : {}),
   };
 }
 
@@ -136,6 +140,14 @@ export function buildPanelPointerTooltip(rawCtx: ChartContext): PointerTooltip |
     return undefined;
   }
   return chartModule.getPointerTooltip(resolvePanelContext(rawCtx, NOOP_TOOLTIP_SINK));
+}
+
+export function buildPanelResizeOption(rawCtx: ChartContext): ResizeOption | undefined {
+  const chartModule = resolveChartModule(rawCtx.seriesType);
+  if (!chartModule?.getResizeOption) {
+    return undefined;
+  }
+  return chartModule.getResizeOption(resolvePanelContext(rawCtx, NOOP_TOOLTIP_SINK));
 }
 
 function resolvePanelContext(rawCtx: ChartContext, sink: TooltipSink): ChartContext {
