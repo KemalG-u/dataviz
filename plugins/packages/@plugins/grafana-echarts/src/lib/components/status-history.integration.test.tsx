@@ -1,14 +1,18 @@
+import { FieldType, toDataFrame } from '@grafana/data';
 import { fireEvent, render as renderPanel, screen } from '@testing-library/react';
-import { getAxisCanvasEvents, getComponent } from 'test/panel';
+import { getInstanceByDom } from 'lib/echarts/echarts';
+import { defaultTimeRange, getAxisCanvasEvents, getComponent, height } from 'test/panel';
 import {
   type BarRect,
   barRects,
   barTexts,
+  type CanvasEvent,
   renderStatusHistory,
   statusGridFrame,
   stringsFrame,
   timelineCanvasOptions,
 } from 'test/timelineCanvas';
+import { dragXAxis } from 'test/xAxisDrag';
 
 // Status history core-parity claims, stated as counts and as differences between two
 // renders. No baselines here: the drawn geometry is pinned next door in
@@ -54,6 +58,46 @@ describe('status history cells', () => {
 
   it('draws the value text of each sample, not merged step labels', async () => {
     expect(barTexts(await render([statusGridFrame()]))).toContain('65');
+  });
+});
+
+/** The status grid with each sample 7 minutes later, so no sample is on a round time. */
+const offsetGridFrame = () => {
+  const frame = statusGridFrame();
+  const fields = frame.fields.map((field) =>
+    field.type === FieldType.time ? { ...field, values: field.values.map((time) => time + 7 * 60 * 1000) } : field
+  );
+  return toDataFrame({ fields });
+};
+
+describe('status history x-axis labels', () => {
+  /** The centre in px of each time label. */
+  const timeLabels = (events: CanvasEvent[]) =>
+    events
+      .filter((event) => event.type === 'fillText' && /^\d\d:\d\d$/.test(String(event.props?.text)))
+      .map((event) => Number((event as { transform?: number[] }).transform?.[4]));
+
+  it('puts each label under the centre of a cell, for samples that are not on round times (#1325)', async () => {
+    const { seriesEvents, axisEvents } = await renderStatusHistory([offsetGridFrame()]);
+    const centres = barRects(seriesEvents).map(centre);
+    const labels = timeLabels(axisEvents);
+    expect(labels.length).toBeGreaterThan(2);
+    labels.forEach((x) => expect(Math.min(...centres.map((cell) => Math.abs(cell - x)))).toBeLessThanOrEqual(1));
+  });
+
+  it('keeps the labels on the samples after a pan of the x axis', () => {
+    const { container, unmount } = renderPanel(
+      getComponent([offsetGridFrame()], 'custom', timelineCanvasOptions(), undefined, undefined, 'status-history')
+    );
+    const chart = getInstanceByDom(container.querySelector<HTMLElement>('[_echarts_instance_]')!)!;
+    dragXAxis(chart, 60, height);
+    const [xAxis] = chart.getOption().xAxis as Array<{ min: number; axisLabel: { customValues: number[] } }>;
+    unmount();
+
+    const samples: number[] = offsetGridFrame().fields[0].values;
+    expect(xAxis.min).toBeLessThan(defaultTimeRange.from.valueOf());
+    expect(xAxis.axisLabel.customValues.length).toBeGreaterThan(1);
+    xAxis.axisLabel.customValues.forEach((value) => expect(samples).toContain(value));
   });
 });
 
