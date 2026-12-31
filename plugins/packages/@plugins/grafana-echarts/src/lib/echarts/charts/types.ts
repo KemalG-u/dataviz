@@ -111,6 +111,11 @@ export interface ChartContext<T = SeriesType, C = EChartsFieldConfig, V = EChart
   selectedTime?: number | null;
   seriesType: T;
   /**
+   * True when the Renderer draws the panel. Its legend lists every series, so a click there shows a field that an
+   * override of the viz spec hides (`renderer.69`); a chart module that would hide the chart for such a panel keeps it.
+   */
+  isRenderer?: boolean;
+  /**
    * The nested plugin's family. Fixed by the plugin's identity, never a saved option.
    * The timeline chart module reads it to pick status history's Samples mode.
    */
@@ -469,6 +474,15 @@ export interface ChartModule {
 
   /** Return a known data problem before the chart mounts, or nothing when the chart can render. */
   getDataIssue?(ctx: ChartContext): ChartDataIssue | undefined;
+
+  /** The sample times that have the x ticks. Nothing for ticks on round times. A pan of the x axis uses them. */
+  getXTickTimes?(ctx: ChartContext): number[] | undefined;
+
+  /**
+   * Return a problem that depends on the panel width, in px. Unlike a data issue, it also applies while a query
+   * loads or has an error, so that the chart does not show again at each refresh.
+   */
+  getSizeIssue?(ctx: ChartContext, panelWidth: number): ChartDataIssue | undefined;
 
   getOutsideDataRange?(ctx: ChartContext): AbsoluteTimeRange | undefined;
 
