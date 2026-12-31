@@ -139,8 +139,10 @@ describe('getLabelTickIncrement', () => {
   it('ends for a range near the smallest and the largest number', () => {
     expect(getLabelTickIncrement(0, Number.MIN_VALUE, 400, () => 60)).toBeUndefined();
     expect(getLabelTickIncrement(0, Number.MAX_VALUE, 10, () => 60)).toBeUndefined();
+    expect(getLabelTickIncrement(0, Number.MAX_VALUE, 400, () => 60)).toBeUndefined();
     expect(getLabelTickIncrement(0, 1e-320, 400, () => 60)).toBeGreaterThan(0);
-    expect(getLabelTickIncrement(0, 1.7e308, 400, () => 60)).toBeGreaterThan(0);
+    expect(getLabelTickIncrement(0, 1.7e308, 400, () => 60)).toBeUndefined();
+    expect(getLabelTickIncrement(0, 1e308, 400, () => 60)).toBe(2e307);
   });
 });
 

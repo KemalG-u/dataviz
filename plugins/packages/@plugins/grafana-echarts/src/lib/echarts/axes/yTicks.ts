@@ -157,6 +157,9 @@ export function getLabelTickIncrement(
   for (let exp = Math.floor(Math.log10(smallest)); ; exp++) {
     for (const multiple of INCR_MULTIPLES) {
       const incr = Number(`${multiple}e${exp}`);
+      if (!Number.isFinite(incr)) {
+        return undefined;
+      }
       if (incr >= delta) {
         return incr;
       }
