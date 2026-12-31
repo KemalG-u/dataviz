@@ -41,6 +41,7 @@ export const PanelContent: React.FC<Props> = ({
   replaceVariables,
   id,
   title,
+  isRenderer,
   relationsViewRef,
   heatmapRangeRef,
 }) => {
@@ -113,6 +114,7 @@ export const PanelContent: React.FC<Props> = ({
       formatValue,
       fieldConfig,
       replaceVariables,
+      isRenderer,
     }),
     [
       pagination.frames,
@@ -129,6 +131,7 @@ export const PanelContent: React.FC<Props> = ({
       formatValue,
       fieldConfig,
       replaceVariables,
+      isRenderer,
     ]
   );
 
