@@ -46,20 +46,19 @@ option paths and defaults are core's.
 
 ## Data shapes
 
-| Shape                             | Status    | Regression test                                                                                                                                                                      | Demo panel                                       |
-| --------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------ |
-| One cell per sample, never merged | Supported | [integration: draws one cell per sample and never merges, even with mergeValues on][integration], [unit: draws one cell per sample, never merged, even with mergeValues on][prepare] | [parity dashboard][db-parity] · [#112][live-112] |
-| Edge cells in full (axis padding) | Supported | [integration: draws every cell at the same width: the half-interval axis padding keeps the edge cells whole][integration]                                                            | [parity dashboard][db-parity] · [#112][live-112] |
-| Booleans                          | Supported | —                                                                                                                                                                                    | [parity dashboard][db-parity] · [#110][live-110] |
-| No data                           | Supported | —                                                                                                                                                                                    | [parity dashboard][db-parity] · [#111][live-111] |
+| Shape                             | Status    | Regression test                                                                                                                                                                                                                                                                                          | Demo panel                                       |
+| --------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| One cell per sample, never merged | Supported | [integration: draws one cell per sample and never merges, even with mergeValues on][integration], [unit: draws one cell per sample, never merged, even with mergeValues on][prepare]                                                                                                                     | [parity dashboard][db-parity] · [#112][live-112] |
+| Edge cells in full (axis padding) | Supported | [integration: draws every cell at the same width: the half-interval axis padding keeps the edge cells whole][integration]                                                                                                                                                                                | [parity dashboard][db-parity] · [#112][live-112] |
+| X-axis labels on the sample times | Supported | [integration: puts each label under the centre of a cell, for samples that are not on round times (#1325)][integration], [integration: keeps the labels on the samples after a pan of the x axis][integration], [unit: skips samples at a regular step in a narrow plot, from the first sample][x-ticks] | [parity dashboard][db-parity] · [#101][live-101] |
+| Booleans                          | Supported | —                                                                                                                                                                                                                                                                                                        | [parity dashboard][db-parity] · [#110][live-110] |
+| No data                           | Supported | —                                                                                                                                                                                                                                                                                                        | [parity dashboard][db-parity] · [#111][live-111] |
 
 ## Differences from core
 
 - **Too many points.** Core shows "Too many points to visualize properly" when a frame has more
   rows than half the panel width. This panel draws the cells. The chart module does not get the
   panel width. Issue #100.
-- **X axis ticks.** Core puts the ticks on the sample times. ECharts puts them on round times, so
-  a tick can sit between two cells. Issue #101.
 - **Last X axis label.** A tick at the right edge can have its label cut ("16:0"). Issue #120.
 - **Data links.** The differences of the state timeline apply. See
   [its parity doc](../state-timeline/parity.md#differences-from-core).
@@ -73,6 +72,7 @@ option paths and defaults are core's.
 
 [canvas]: ../../lib/components/status-history.canvas.test.tsx
 [integration]: ../../lib/components/status-history.integration.test.tsx
+[x-ticks]: ../../lib/echarts/axes/timeXTicks.test.ts
 [prepare]: ../../lib/grafana/timeline/prepareTimeline.test.ts
 [options]: ../../lib/echarts/options/timeline.test.ts
 [tooltip]: ../../lib/echarts/tooltip/timeline.test.ts

@@ -5,7 +5,7 @@ import { type GrafanaTheme2 } from '@grafana/data';
 import { ComparisonOperation, type MapLayerOptions } from '@grafana/schema';
 import { DEFAULT_MARKER_STYLE } from './dimensions';
 import { COUNTRIES_GEOJSON_SRC, type GeoJsonGeometry, getGeoJsonSource } from './geojsonSource';
-import { GEOJSON_LAYER_TYPE, resolveLayers } from './layers';
+import { GEOJSON_LAYER_TYPE, getLayerOpacity, resolveLayers } from './layers';
 
 /** The fixed style values that the GeoJSON layer reads (core `StyleEditor` with `simpleFixedValues`). */
 export interface GeoJsonStyleConfig {
@@ -63,6 +63,8 @@ export interface GeoJsonLayerShapes {
   features: GeoFeatureShape[];
   /** The index of the layer in the core layer list. A later layer draws on top. */
   layerIndex: number;
+  /** The opacity of the full layer (`getLayerOpacity`). */
+  opacity: number;
 }
 
 /** The core property names of a feature style (`GeoJSONPolyStyles`, `GeoJSONLineStyles`, `GeoJSONPointStyles`). */
@@ -195,7 +197,7 @@ function getGeoJsonShapes(
       features.push({ geometry: f.geometry, style: getFeatureStyle(f.geometry, f.properties ?? {}, checks) });
     }
   }
-  return { features, layerIndex };
+  return { features, layerIndex, opacity: getLayerOpacity(layer) };
 }
 
 /** The features of each `geojson` layer, in the layer order. The layer reads no query data, as core. */
