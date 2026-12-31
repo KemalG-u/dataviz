@@ -133,6 +133,14 @@ The styles are in [lib/grafana/geo/geojson.ts](../../lib/grafana/geo/geojson.ts)
 | Basemap layer                             | none (#934)                                                                                                                                                                                                                | Not supported |
 | Layer: opacity                            | A slider from 0 to 1 in steps of 0.1 for heatmap, route and GeoJSON layers. A new layer of these types gets 0.4, as core.                                                                                                  | Supported     |
 
+## Field options
+
+| Core option                        | ECharts equivalent                                                                                                                                                  | Status    |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| Hide in area (`custom.hideFrom`)   | The same path and defaults, for overrides only. **Tooltip** removes the field and its data links from the marker and heatmap tooltips.                              | Supported |
+| Hide in area: Viz and Legend       | No effect, as in core. Core Geomap shows the two switches, and its code reads only Tooltip. A hidden field still gives the position, color and size of the markers. | Supported |
+| Panel type change from core Geomap | Hide in area stays. The panel options, for example the layers, do not stay yet (#944).                                                                              | Partial   |
+
 ## Same behavior as core
 
 - Only the first frame of a layer gives markers. The frame loop of the core markers layer stops after one frame
