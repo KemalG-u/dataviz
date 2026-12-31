@@ -478,6 +478,12 @@ export interface ChartModule {
   /** The sample times that have the x ticks. Nothing for ticks on round times. A pan of the x axis uses them. */
   getXTickTimes?(ctx: ChartContext): number[] | undefined;
 
+  /**
+   * Return a problem that depends on the panel width, in px. Unlike a data issue, it also applies while a query
+   * loads or has an error, so that the chart does not show again at each refresh.
+   */
+  getSizeIssue?(ctx: ChartContext, panelWidth: number): ChartDataIssue | undefined;
+
   getOutsideDataRange?(ctx: ChartContext): AbsoluteTimeRange | undefined;
 
   /**
