@@ -205,8 +205,13 @@ export interface TooltipSource {
 export interface TooltipRow {
   /** The plotted value when a chart transforms or aggregates the source field. */
   rawValue?: number | null;
-  /** CSS color for the leading swatch; omitted rows render no swatch. */
+  /** CSS color of the color mark; omitted rows render no mark. */
   color?: string;
+  /**
+   * The color comes from the value of the row, so the mark is a dot after the value, as core. Without it, the mark
+   * is a short line before the label.
+   */
+  colorByValue?: boolean;
   label: string;
   value: string;
   /** Render the row highlighted (e.g. the hovered slice in a pie "All" tooltip). */
@@ -277,6 +282,8 @@ export type TooltipRowOptions = Partial<Pick<VizTooltipOptions, 'sort' | 'hideZe
 
 /** Optional behaviors for `buildTooltipModel`, supplied by the panel option layer. */
 export interface TooltipModelOptions {
+  /** The core panel of the family marks a row with a color from its value by a dot (`valueColorMark`). */
+  valueColorMarks?: boolean;
   /** Multi-mode row shaping (hide zeros / sort); see {@link TooltipRowOptions}. */
   rowOptions?: TooltipRowOptions;
   /**
