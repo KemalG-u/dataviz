@@ -23,7 +23,12 @@ function toPathData(api: CustomSeriesRenderItemAPI, parts: Position[][], close: 
  * https://echarts.apache.org/en/option.html#series-custom.renderItem.return_path
  * https://echarts.apache.org/en/option.html#series-custom.renderItem.return_circle
  */
-function toGraphics(api: CustomSeriesRenderItemAPI, geometry: GeoJsonGeometry, shape: GeoFeatureShape): Graphic[] {
+function toGraphics(
+  api: CustomSeriesRenderItemAPI,
+  geometry: GeoJsonGeometry,
+  shape: GeoFeatureShape,
+  opacity: number
+): Graphic[] {
   const { color: stroke, fillOpacity, lineWidth, radius } = shape.style;
   // The fill has the alpha, the stroke has none, as core `getFillColor`.
   // https://echarts.apache.org/en/api.html#echarts.color
@@ -31,12 +36,12 @@ function toGraphics(api: CustomSeriesRenderItemAPI, geometry: GeoJsonGeometry, s
   const path = (pathData: string, filled: boolean): Graphic => ({
     type: 'path',
     shape: { pathData },
-    style: { fill: filled ? fill : 'none', stroke, lineWidth },
+    style: { fill: filled ? fill : 'none', stroke, lineWidth, opacity },
   });
   const circles = (points: Position[]): Graphic[] =>
     points.map((p) => {
       const [cx, cy] = api.coord([p[0], p[1]]);
-      return { type: 'circle', shape: { cx, cy, r: radius }, style: { fill, stroke, lineWidth } };
+      return { type: 'circle', shape: { cx, cy, r: radius }, style: { fill, stroke, lineWidth, opacity } };
     });
   switch (geometry.type) {
     case 'Point':
@@ -52,18 +57,19 @@ function toGraphics(api: CustomSeriesRenderItemAPI, geometry: GeoJsonGeometry, s
     case 'MultiPolygon':
       return [path(toPathData(api, geometry.coordinates.flat(), true), true)];
     case 'GeometryCollection':
-      return geometry.geometries.flatMap((g) => toGraphics(api, g, shape));
+      return geometry.geometries.flatMap((g) => toGraphics(api, g, shape, opacity));
   }
 }
 
 /**
  * One core GeoJSON layer as a custom series on the `geo` coordinate system: one group of shapes for each feature.
  * The series redraws on each pan and zoom of the map. The features do not react to the mouse.
+ * The opacity of the layer is on each shape, because a canvas series has no opacity of its own.
  * https://echarts.apache.org/en/option.html#series-custom
  * https://echarts.apache.org/en/option.html#series-custom.coordinateSystem
  */
 export function buildGeoJsonSeries(layer: GeoJsonLayerShapes, z: number): CustomSeriesOption {
-  const { features } = layer;
+  const { features, opacity } = layer;
   return {
     type: 'custom',
     coordinateSystem: 'geo',
@@ -73,7 +79,7 @@ export function buildGeoJsonSeries(layer: GeoJsonLayerShapes, z: number): Custom
     data: features.map((_, i) => i),
     renderItem: (params, api) => {
       const feature = features[params.dataIndex];
-      return { type: 'group', children: toGraphics(api, feature.geometry, feature) };
+      return { type: 'group', children: toGraphics(api, feature.geometry, feature, opacity) };
     },
   };
 }
