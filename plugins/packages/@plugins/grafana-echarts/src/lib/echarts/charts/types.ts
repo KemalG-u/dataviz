@@ -630,6 +630,12 @@ export interface ChartModule {
   getTooltipItemModel?(ctx: ChartContext): ((item: CallbackDataParams) => TooltipModel | undefined) | undefined;
 
   /**
+   * Whether the core panel of the family marks a row with a color from its value by a dot after the value (see
+   * `valueColorMark`). A family with no core equivalent leaves it unset and keeps the line before the label.
+   */
+  hasValueColorMarks?(ctx: ChartContext): boolean;
+
+  /**
    * Labels for the dimensions a multi-value series packs into one item, so the
    * tooltip lists them all instead of just the last. Only families that draw
    * several values per x (candlestick, boxplot) implement this; see

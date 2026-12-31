@@ -895,6 +895,12 @@ export const cartesianChartModule: ChartModule = {
     return indexedFormatterResolver(formatters, ctx.formatValue, 'seriesIndex');
   },
 
+  // Core Time series, Bar chart, Trend and Candlestick. Box plot has no core panel, and core XY chart has no color
+  // mark in its rows.
+  hasValueColorMarks(ctx: CartesianContext) {
+    return ctx.seriesType !== 'boxplot' && !isNumberXScatter(ctx.seriesType, framesHaveTimeField(ctx.frames));
+  },
+
   getTooltipItemModel(ctx: CartesianContext) {
     if (!isNumberXScatter(ctx.seriesType, framesHaveTimeField(ctx.frames))) {
       return undefined;
