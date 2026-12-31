@@ -1240,3 +1240,17 @@ describe('cartesian: every value field hidden (issue #1259)', () => {
     expect(cartesianChartModule.getDataIssue?.(ctx)).toBeUndefined();
   });
 });
+
+describe('cartesian: joined frame with undefined cells', () => {
+  // The line leaves the cells out, so its second point is not the second row (#1264).
+  it('gives the tooltip the frame row of a point', () => {
+    const frame = toDataFrame({
+      fields: [
+        { name: 'time', type: FieldType.time, values: [1, 2, 3] },
+        { name: 'A', type: FieldType.number, values: [10, undefined, 30] },
+      ],
+    });
+    const resolve = cartesianChartModule.getTooltipFieldResolver?.(context([frame], {}, 'line'));
+    expect(resolve?.({ seriesIndex: 0, dataIndex: 1 } as CallbackDataParams)?.rowIndex).toBe(2);
+  });
+});

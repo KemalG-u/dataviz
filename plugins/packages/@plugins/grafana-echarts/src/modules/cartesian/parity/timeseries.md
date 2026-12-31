@@ -68,6 +68,8 @@ so a switch from core Time series keeps the settings ([panelChange](../../../lib
 Connect null values follows core `nullToUndefThreshold`. A threshold leaves the connected null rows out of the
 ECharts series data, and the tooltip maps each point back to its frame row. The frame values do not change. On a
 category axis, a threshold is not supported: the line breaks at each null, and the panel shows a warning notice.
+The transformation "Join by field" leaves an `undefined` cell where a series has no row. As core, the line connects over
+these cells and breaks only at a null.
 Dashboard: [cartesian-span-nulls.json](../../../../provisioning/dashboards/cartesian/cartesian-span-nulls.json)
 (ECharts and core pairs). Tests: `span-nulls.canvas.test.tsx`, `span-nulls.integration.test.tsx`, `spanNulls.test.ts`.
 
