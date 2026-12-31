@@ -25,6 +25,7 @@ so a switch from core Time series keeps the settings ([panelChange](../../../lib
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------ |
 | Tooltip: mode (Single/All/Hidden)                  | `tooltip.mode`                                                                                         | Supported    |
 | Tooltip: hover sort, hide zeros, max width         | `tooltip.sort`, `tooltip.hideZeros`, `tooltip.maxWidth` (React `VizTooltip`)                           | Supported    |
+| Tooltip: color mark                                | A color scheme by value gives a dot after the value, and other schemes a line before the name          | Supported    |
 | Dashboard Graph tooltip: crosshair, tooltip        | Hover time on the panel event bus, both ways. A synced tooltip has the All rows. See "Notes / gaps"    | Partial      |
 | Dashboard Graph tooltip: hovered series            | Series name on the panel event bus, both ways. See "Notes / gaps"                                      | ECharts-only |
 | Legend: visibility, mode, placement, width, values | Grafana legend via `addLegendOptions`                                                                  | Supported    |
@@ -314,7 +315,9 @@ byValue + bySeries).
   exemplar of each query, on the first y-axis. A marker has the color of the first series of its query with its
   labels, else of the first series of its query. When the legend hides a series of the query, only the exemplars
   with the labels of a drawn series show. A value out of the y range is at the edge of the plot, and the y-axis does not change. A hover on a marker shows
-  the fields of the exemplar and its data links in each tooltip mode, also Hidden, and a click pins the tooltip.
+  the fields of the exemplar and its data links in each tooltip mode, also Hidden. The tooltip is under the marker,
+  and it stays open while the pointer is on it, so the pointer can reach a link. A field with no value has no row,
+  unless it has a No value text. A click pins the tooltip.
   A number x-axis and a category x-axis draw none. Differences from core:
   - The center of the diamond is at the value. In core, the top of the diamond is at the value.
   - Core reads each annotation frame with the fields `Time` and `Value`. This panel reads the frames named `exemplar`.
