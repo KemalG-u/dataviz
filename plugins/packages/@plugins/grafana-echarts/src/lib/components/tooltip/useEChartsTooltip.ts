@@ -464,8 +464,9 @@ export function useEChartsTooltip(
       }
       revealEdgeLabelsFor(chart.getZr(), next ?? null);
       if (pinned) {
-        if (next && !isSameTarget(next, mark)) {
-          update({ pinnedItem: next });
+        // A pin whose mark is gone has no item. Its old index can belong to another mark after the next refresh.
+        if (!isSameTarget(next ?? null, mark)) {
+          update({ pinnedItem: next ?? null });
         }
         return;
       }

@@ -302,6 +302,26 @@ describe('emphasis through a refresh', () => {
     expect(emphasised(chart)).toEqual(names);
   });
 
+  it('gives the emphasis of a pinned slice that is gone to no other slice, through more than one refresh', async () => {
+    const { chart, refresh } = await renderPanel(PANELS.pie);
+    await clickAt(chart, ...(await findFocusPoint(chart)));
+    const [name] = emphasised(chart);
+    await leave(chart);
+    const text = tooltipText();
+    // The slice `e` takes the index of the pinned slice.
+    const replaced = slices(['a', 'b', 'c', 'd'].map((slice) => (name.endsWith(` ${slice}`) ? 'e' : slice)));
+
+    for (let i = 0; i < 3; i++) {
+      await refresh(replaced);
+      expect(emphasised(chart)).toEqual([]);
+      expect(count(chart, DIMMED)).toBe(0);
+      expect(tooltipText()).toBe(text);
+    }
+
+    await pressEscape();
+    expect([count(chart, DIMMED), count(chart, EMPHASIS)]).toEqual([0, 0]);
+  });
+
   it('dims nothing when the new data does not have the hovered slice', async () => {
     const { chart, refresh } = await renderPanel(PANELS.pie);
     await findFocusPoint(chart);
