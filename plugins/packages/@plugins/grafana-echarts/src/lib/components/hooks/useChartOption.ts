@@ -54,6 +54,8 @@ interface Options {
   tooltipPointerTime?: () => number | null;
   /** Told the resolved `trigger` after each rebuild, which drives hide behavior. */
   reportTooltipTrigger: EChartsTooltipController['reportTrigger'];
+  /** Ends the emphasis of the hovered or pinned mark, and returns the function that starts it again. */
+  suspendEmphasis?: EChartsTooltipController['suspendEmphasis'];
   /** Keeps an interacted Relations view while empty states replace the chart. */
   relationsViewRef: RefObject<InteractedRelationsView | undefined>;
   /** Keeps the picked range of the heatmap color scale while empty states replace the chart. */
@@ -155,6 +157,7 @@ export function useChartOption(
     tooltipSink,
     tooltipPointerTime,
     reportTooltipTrigger,
+    suspendEmphasis,
     relationsViewRef,
     heatmapRangeRef,
     treemapRoot,
@@ -380,6 +383,7 @@ export function useChartOption(
     // the update to the brush action below. Without it, `setOption` and the action each update and paint
     // the chart, which draws each element two times.
     const lazyUpdate = keepForceLayout || brushChart.current != null;
+    const resumeEmphasis = suspendEmphasis?.();
     chart.setOption(option, lazyUpdate ? { notMerge: true, lazyUpdate: true } : { notMerge: true });
     if (keepForceLayout) {
       restoreForcePositions(chart, option, forceLayout.positions);
@@ -393,10 +397,11 @@ export function useChartOption(
       // https://echarts.apache.org/en/api.html#echartsInstance.dispatchAction
       chart.dispatchAction(brushAction.current, { flush: true });
     }
+    resumeEmphasis?.();
     // Tell the tooltip controller the resolved trigger so it hides item tooltips
     // on `mouseout` but keeps axis ("All") tooltips open across the grid.
     current.reportTooltipTrigger(getTooltipTrigger(option));
-    // `tooltipSink`/`reportTooltipTrigger` are stable (see useEChartsTooltip), so
+    // `tooltipSink`/`reportTooltipTrigger`/`suspendEmphasis` are stable (see useEChartsTooltip), so
     // this effect still only re-runs on chart, context, size, or legend changes.
   }, [
     chart,
@@ -411,6 +416,7 @@ export function useChartOption(
     tooltipSink,
     reportTooltipTrigger,
     replacedStateRef,
+    suspendEmphasis,
     sizeKey,
     treemapRoot,
     variant,

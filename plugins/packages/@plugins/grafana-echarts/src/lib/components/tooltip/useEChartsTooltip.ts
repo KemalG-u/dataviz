@@ -6,6 +6,7 @@ import { type EChartsType } from 'lib/echarts/echarts';
 import { isAnnotationGesture } from 'lib/echarts/annotationGestures';
 import { ANNOTATION_MARKER_SERIES_ID } from 'lib/echarts/options/annotationMarkers';
 import { isExemplarDiamond } from 'lib/echarts/options/exemplarMarkers';
+import { findMark, readMarkId } from 'lib/echarts/liveMark';
 import { flameGraphFrameId } from 'lib/echarts/options/flameGraph';
 import { isInPlotArea, plotValueAtPixel } from 'lib/echarts/plotArea';
 import { isEmptyTooltipModel } from 'lib/echarts/tooltip/model';
@@ -440,6 +441,43 @@ export function useEChartsTooltip(
   );
 
   /**
+   * End the emphasis of the hovered or pinned mark before a new option, and return the function that starts it again
+   * after the draw. ECharts keeps on the series model that the other marks are dimmed, and `notMerge` replaces the
+   * models. Without this, nothing can restore those marks when the pointer leaves or the pin closes.
+   * https://github.com/apache/echarts/blob/master/src/util/states.ts
+   */
+  const suspendEmphasis = useCallback<EChartsTooltipController['suspendEmphasis']>(() => {
+    const { pinned, pinnedItem } = latestRef.current;
+    // A mark under the pointer wins over the nearest point, as in `settleFocus`.
+    const mark = pinned ? pinnedItem : hoveredRef.current?.dataIndex != null ? hoveredRef.current : lastHitRef.current;
+    const id = chart == null || chart.isDisposed() || mark == null ? undefined : readMarkId(chart, mark);
+    if (chart == null || mark?.dataIndex == null || id == null) {
+      return () => {};
+    }
+    const { dataIndex, dataType } = mark;
+    chart.dispatchAction({ type: 'downplay', seriesIndex: mark.seriesIndex, dataIndex, dataType });
+    return () => {
+      const found = findMark(chart, id, dataIndex);
+      const next = found && { ...found, dataType };
+      if (next) {
+        chart.dispatchAction({ type: 'highlight', ...next });
+      }
+      revealEdgeLabelsFor(chart.getZr(), next ?? null);
+      if (pinned) {
+        if (next && !isSameTarget(next, mark)) {
+          update({ pinnedItem: next });
+        }
+        return;
+      }
+      // The action owns this emphasis, so a `mouseout` does not end it. `focusPoint` ends the emphasis of the last hit.
+      lastHitRef.current = next ?? null;
+      if (hoveredRef.current != null) {
+        hoveredRef.current = next ?? null;
+      }
+    };
+  }, [chart, latestRef, update]);
+
+  /**
    * The entry point ECharts' invisible `tooltip.formatter` calls with the hovered
    * content: adopts the model and shows the tooltip, cancelling any pending hide.
    * Ignored while pinned, so a hover elsewhere cannot overwrite frozen content.
@@ -624,6 +662,10 @@ export function useEChartsTooltip(
       revealEdgeLabelsFor(zr, latestRef.current.pinned ? latestRef.current.pinnedItem : hoveredRef.current);
       const { pinned, pinnedItem } = latestRef.current;
       const hovered = hoveredRef.current;
+      if (!pinned && !inProximityMode() && hovered != null && lastHitRef.current != null) {
+        // An action owns the emphasis of the last hit (`suspendEmphasis`), so the emphasis of ECharts does not replace it.
+        focusPoint(hovered);
+      }
       // ECharts ends the emphasis of a line when the cursor leaves the stroke, but the tooltip still shows the nearest
       // point of the line. A point under the cursor wins over it.
       const isOnOtherPoint = hovered?.dataIndex != null && !isSameTarget(hovered, lastHitRef.current);
@@ -661,6 +703,24 @@ export function useEChartsTooltip(
       update({ model, visible: true, synced: false });
     };
 
+    // The mark under the pointer in the last move. The chart `mousemove` comes after the ZRender `mousemove`.
+    let movedItem: ECElementEvent | null = null;
+
+    /**
+     * End the hover of a mark whose `mouseout` did not come: a new option replaced its element, or a resize made ZRender
+     * forget it (`Handler.resize`). It runs after all handlers of a move, as `settleFocus`.
+     */
+    const checkHovered = () => {
+      if (chart.isDisposed() || hoveredRef.current == null || isSameTarget(hoveredRef.current, movedItem)) {
+        return;
+      }
+      onMouseOut();
+      // ZRender sends no `mouseover` for an element that stays under the pointer and has a new index.
+      if (movedItem != null) {
+        onMouseOver(movedItem);
+      }
+    };
+
     /**
      * ZRender `mousemove`: tracks the cursor in window coordinates so the overlay
      * can follow it, and in proximity mode also resolves the nearest point and
@@ -677,6 +737,11 @@ export function useEChartsTooltip(
       liveOffsetRef.current = { x: event.offsetX, y: event.offsetY };
       hoverActiveRef.current = true;
       onExemplarRef.current = isExemplarDiamond(event.target);
+
+      movedItem = null;
+      if (hoveredRef.current != null) {
+        queueMicrotask(checkHovered);
+      }
 
       const { series: seriesPoints, hoverProximity: proximity } = proximityRef.current;
       // ZRender offsets are already relative to the canvas, which is the
@@ -867,6 +932,11 @@ export function useEChartsTooltip(
       }
     };
 
+    const onItemMove = (params: ECElementEvent & { info?: TooltipSource }) => {
+      movedItem = params;
+      onItemPointer(params);
+    };
+
     const onItemPointer = ({ info: itemSource }: ECElementEvent & { info?: TooltipSource }) => {
       liveSourceRef.current = itemSource;
       if (!latestRef.current.pinned) {
@@ -1040,7 +1110,7 @@ export function useEChartsTooltip(
     zr.on('click', onZrClick);
     chart.on('mouseout', onMouseOut);
     chart.on('mouseover', onMouseOver);
-    chart.on('mousemove', onItemPointer);
+    chart.on('mousemove', onItemMove);
     chart.on('mousedown', onItemPointer);
     chart.on('click', onChartClick);
     chart.on('downplay', onSeriesDownplay);
@@ -1058,7 +1128,7 @@ export function useEChartsTooltip(
         zr.off('click', onZrClick);
         chart.off('mouseout', onMouseOut);
         chart.off('mouseover', onMouseOver);
-        chart.off('mousemove', onItemPointer);
+        chart.off('mousemove', onItemMove);
         chart.off('mousedown', onItemPointer);
         chart.off('click', onChartClick);
         chart.off('downplay', onSeriesDownplay);
@@ -1103,6 +1173,7 @@ export function useEChartsTooltip(
     state,
     sink,
     reportTrigger,
+    suspendEmphasis,
     dismiss,
     hold,
     getPointerOffset,

@@ -196,6 +196,7 @@ export const EChart: React.FC<Props> = ({
   const {
     sink: tooltipSink,
     reportTrigger: reportTooltipTrigger,
+    suspendEmphasis,
     state: tooltipState,
     dismiss: dismissTooltip,
     hold: holdTooltip,
@@ -334,6 +335,7 @@ export const EChart: React.FC<Props> = ({
     tooltipSink,
     tooltipPointerTime: getTooltipPointerTime,
     reportTooltipTrigger,
+    suspendEmphasis,
     relationsViewRef,
     heatmapRangeRef,
     treemapRoot,
