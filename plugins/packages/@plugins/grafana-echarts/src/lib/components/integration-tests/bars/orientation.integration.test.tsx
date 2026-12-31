@@ -1,5 +1,7 @@
 import { VizOrientation } from '@grafana/schema';
+import { cleanup } from '@testing-library/react';
 import { barRects, categoryFrame, drawnTexts, renderBars } from 'test/barCanvas';
+import { X_TICK_LABEL_GAP } from 'lib/echarts/axes/xTickSpacing';
 import { measureTextWidth } from 'lib/grafana/fitFontSize';
 import { theme } from 'test/panel';
 
@@ -8,6 +10,15 @@ import { theme } from 'test/panel';
 // Core: public/app/plugins/panel/barchart/BarChartPanel.tsx.
 
 const frame = () => categoryFrame([{ name: 'A', values: [10, 20, 30, 40] }]);
+
+const labelWidth = (text: string) =>
+  measureTextWidth({ text, fontSize: 12, fontFamily: theme.typography.fontFamily }) ?? 0;
+
+/** The byte tick labels of the value axis of horizontal bars, from left to right. */
+const byteTicks = async (...args: Parameters<typeof renderBars>) =>
+  drawnTexts((await renderBars(...args)).axis)
+    .filter(({ text }) => /^[\d.]+ [kMG]?B$/.test(text))
+    .sort((a, b) => a.x - b.x);
 
 /** True when the longest bar is wider than tall. */
 const isHorizontal = async (...args: Parameters<typeof renderBars>) => {
@@ -116,5 +127,40 @@ describe('bar orientation', () => {
     // The labels are centered on their ticks, and no label is missing between two others.
     steps.forEach((step, i) => expect(step).toBeGreaterThan((widthOf(ticks[i].text) + widthOf(ticks[i + 1].text)) / 2));
     steps.forEach((step) => expect(step).toBeCloseTo(steps[0], 0));
+  });
+
+  // The last label makes the axis shorter, so the tick step must be for the shorter axis.
+  it.each([
+    { name: 'long names', values: [1.23e9, 4e8, 2e8, 1e8], labels: ['a long category name', 'b', 'c', 'd'] },
+    { name: 'short names', values: [4.4e8, 4e8, 2e8, 1e8] },
+  ])('keeps the tick label gap of horizontal bars at each width: $name', async ({ values, labels }) => {
+    const bytes = categoryFrame([{ name: 'A', values, config: { unit: 'decbytes' } }], labels);
+    for (let width = 220; width <= 620; width += 20) {
+      const ticks = await byteTicks(
+        [bytes],
+        { orientation: VizOrientation.Horizontal, showValues: 'never' },
+        { width, height: 300 }
+      );
+      cleanup();
+      ticks.slice(1).forEach((tick, i) => {
+        const gap = tick.x - ticks[i].x - (labelWidth(ticks[i].text) + labelWidth(tick.text)) / 2;
+        expect({ width, gap: Math.max(gap, X_TICK_LABEL_GAP - 0.5) }).toEqual({ width, gap });
+      });
+    }
+  });
+
+  it('keeps the last tick label of horizontal bars in the space for the bar values', async () => {
+    const bytes = categoryFrame([{ name: 'A', values: [9.7e8, 4e8, 2e8, 1e8], config: { unit: 'decbytes' } }]);
+    const ticks = await byteTicks(
+      [bytes],
+      { orientation: VizOrientation.Horizontal, showValues: 'always' },
+      { width: 340, height: 300 }
+    );
+    const last = ticks[ticks.length - 1];
+    const rightSpace = 340 - (last.x + labelWidth(last.text) / 2);
+
+    // Four times the font size is kept for the bar values. The label must not add its own space to it.
+    expect(rightSpace).toBeGreaterThanOrEqual(0);
+    expect(rightSpace).toBeLessThan(48);
   });
 });

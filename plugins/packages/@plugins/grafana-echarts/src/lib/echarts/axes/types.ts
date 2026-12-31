@@ -16,6 +16,8 @@ export interface XYZoom {
 }
 
 export interface CartesianYAxes {
+  /** The px by which the value axis of horizontal bars gets shorter to keep its last label in the panel. */
+  endLabelInset?: number;
   /** One value axis per distinct unit, in first-appearance order. */
   yAxis: YAXisOption[];
   /** Axis index for each input field, aligned to `fields` order. */
