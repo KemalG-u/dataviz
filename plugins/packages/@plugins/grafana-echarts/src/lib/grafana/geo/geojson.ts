@@ -56,11 +56,17 @@ export interface GeoFeatureStyle {
 export interface GeoFeatureShape {
   geometry: GeoJsonGeometry;
   style: GeoFeatureStyle;
+  /** The `properties` of the file, for the tooltip. `{}` for a feature with none. */
+  properties: Record<string, unknown>;
 }
 
 /** The features of one GeoJSON layer. */
 export interface GeoJsonLayerShapes {
   features: GeoFeatureShape[];
+  /** The layer name, the header of the tooltip. */
+  name: string;
+  /** The layer shows a tooltip: core layer option `tooltip`, true when unset. */
+  tooltip: boolean;
   /** The index of the layer in the core layer list. A later layer draws on top. */
   layerIndex: number;
   /** The opacity of the full layer (`getLayerOpacity`). */
@@ -194,10 +200,17 @@ function getGeoJsonShapes(
   const features: GeoFeatureShape[] = [];
   for (const f of data?.features ?? []) {
     if (f.geometry) {
-      features.push({ geometry: f.geometry, style: getFeatureStyle(f.geometry, f.properties ?? {}, checks) });
+      const properties = f.properties ?? {};
+      features.push({ geometry: f.geometry, properties, style: getFeatureStyle(f.geometry, properties, checks) });
     }
   }
-  return { features, layerIndex, opacity: getLayerOpacity(layer) };
+  return {
+    features,
+    name: layer.name ?? '',
+    tooltip: layer.tooltip !== false,
+    layerIndex,
+    opacity: getLayerOpacity(layer),
+  };
 }
 
 /** The features of each `geojson` layer, in the layer order. The layer reads no query data, as core. */

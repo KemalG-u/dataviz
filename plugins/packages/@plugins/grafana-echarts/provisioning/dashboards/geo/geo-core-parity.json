@@ -4040,8 +4040,8 @@
     },
     {
       "type": "geomap",
-      "title": "Core Geomap: GeoJSON: US states, a style rule",
-      "description": "A GeoJSON layer of `public/maps/usa-states.geojson`. The default style is blue at opacity 0.3. A rule draws each state with a `density` above 200 in red at opacity 0.6.",
+      "title": "Core Geomap: GeoJSON: US states, a style rule, markers over the states",
+      "description": "A GeoJSON layer of `public/maps/usa-states.geojson`. The default style is blue at opacity 0.3. A rule draws each state with a `density` above 200 in red at opacity 0.6. A markers layer of three cities is over the states. A hover on a state shows its properties, and a hover on a city shows the city. A click pins the tooltip.",
       "datasource": {
         "type": "grafana-testdata-datasource",
         "uid": "trlxrdZVk"
@@ -4102,6 +4102,49 @@
               ]
             },
             "tooltip": true
+          },
+          {
+            "type": "markers",
+            "name": "Cities",
+            "config": {
+              "showLegend": false,
+              "style": {
+                "size": {
+                  "fixed": 5,
+                  "min": 2,
+                  "max": 15
+                },
+                "color": {
+                  "fixed": "dark-green"
+                },
+                "opacity": 0.4,
+                "symbol": {
+                  "mode": "fixed",
+                  "fixed": "img/icons/marker/circle.svg"
+                },
+                "symbolAlign": {
+                  "horizontal": "center",
+                  "vertical": "center"
+                },
+                "textConfig": {
+                  "fontSize": 12,
+                  "textAlign": "center",
+                  "textBaseline": "middle",
+                  "offsetX": 0,
+                  "offsetY": 0
+                },
+                "rotation": {
+                  "fixed": 0,
+                  "mode": "mod",
+                  "min": -360,
+                  "max": 360
+                }
+              }
+            },
+            "location": {
+              "mode": "auto"
+            },
+            "tooltip": true
           }
         ],
         "tooltip": {
@@ -4116,14 +4159,14 @@
           },
           "refId": "A",
           "scenarioId": "csv_content",
-          "csvContent": "name,lat,lon\nnone,0,0"
+          "csvContent": "name,lat,lon\nDenver,39.7392,-104.9903\nChicago,41.8781,-87.6298\nAustin,30.2672,-97.7431"
         }
       ]
     },
     {
       "type": "grafana-echartsgeo-panel",
-      "title": "ECharts Geo: GeoJSON: US states, a style rule",
-      "description": "A GeoJSON layer of `public/maps/usa-states.geojson`. The default style is blue at opacity 0.3. A rule draws each state with a `density` above 200 in red at opacity 0.6.",
+      "title": "ECharts Geo: GeoJSON: US states, a style rule, markers over the states",
+      "description": "A GeoJSON layer of `public/maps/usa-states.geojson`. The default style is blue at opacity 0.3. A rule draws each state with a `density` above 200 in red at opacity 0.6. A markers layer of three cities is over the states. A hover on a state shows its properties, and a hover on a city shows the city. A click pins the tooltip.",
       "datasource": {
         "type": "grafana-testdata-datasource",
         "uid": "trlxrdZVk"
@@ -4175,6 +4218,49 @@
               ]
             },
             "tooltip": true
+          },
+          {
+            "type": "markers",
+            "name": "Cities",
+            "config": {
+              "showLegend": false,
+              "style": {
+                "size": {
+                  "fixed": 5,
+                  "min": 2,
+                  "max": 15
+                },
+                "color": {
+                  "fixed": "dark-green"
+                },
+                "opacity": 0.4,
+                "symbol": {
+                  "mode": "fixed",
+                  "fixed": "img/icons/marker/circle.svg"
+                },
+                "symbolAlign": {
+                  "horizontal": "center",
+                  "vertical": "center"
+                },
+                "textConfig": {
+                  "fontSize": 12,
+                  "textAlign": "center",
+                  "textBaseline": "middle",
+                  "offsetX": 0,
+                  "offsetY": 0
+                },
+                "rotation": {
+                  "fixed": 0,
+                  "mode": "mod",
+                  "min": -360,
+                  "max": 360
+                }
+              }
+            },
+            "location": {
+              "mode": "auto"
+            },
+            "tooltip": true
           }
         ],
         "seriesType": "map"
@@ -4187,7 +4273,7 @@
           },
           "refId": "A",
           "scenarioId": "csv_content",
-          "csvContent": "name,lat,lon\nnone,0,0"
+          "csvContent": "name,lat,lon\nDenver,39.7392,-104.9903\nChicago,41.8781,-87.6298\nAustin,30.2672,-97.7431"
         }
       ]
     },

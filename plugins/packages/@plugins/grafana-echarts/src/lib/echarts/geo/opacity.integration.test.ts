@@ -39,20 +39,18 @@ setGeoJsonSource('opacity-shapes.geojson', {
   ],
 });
 
-const context = (layer: object): ChartContext =>
-  geoContext([frame], { view: { id: 'coords', lat: 5, lon: 5, zoom: 3 }, layers: [layer] } as Partial<
-    ChartContext['options']
-  >);
+const context = (layers: object[]): ChartContext =>
+  geoContext([frame], { view: { id: 'coords', lat: 5, lon: 5, zoom: 3 }, layers } as Partial<ChartContext['options']>);
 
-const render = (layer: object) =>
+const render = (...layers: object[]) =>
   renderGeo(
-    buildPanelChartOption(context(layer), { isGrafanaLegend: true, plotWidth: size, plotHeight: size }) ?? {},
+    buildPanelChartOption(context(layers), { isGrafanaLegend: true, plotWidth: size, plotHeight: size }) ?? {},
     size,
     size
   );
 
-function drawEvents(layer: object) {
-  const { dom, dispose } = render(layer);
+function drawEvents(...layers: object[]) {
+  const { dom, dispose } = render(...layers);
   const events = readCanvasLayer(dom, DEFAULT_LAYER_SELECTOR);
   dispose();
   return events;
@@ -105,6 +103,14 @@ describe('Geo layer opacity', () => {
     // zrender does not paint a shape at 0, so only the basemap stays. The panel does not draw an `xyz` layer.
     const basemap = drawEvents({ type: 'xyz', name: 'none' });
     expect(normalizeCanvasEvents(drawEvents({ ...layer, opacity: 0 }))).toEqual(normalizeCanvasEvents(basemap));
+  });
+
+  it('does not paint the hidden copy that gives the tooltip of a GeoJSON layer over a marker', () => {
+    const shapes = { ...geojson, opacity: 0.3 };
+    // A layer with no tooltip has no hidden copy.
+    expect(normalizeCanvasEvents(drawEvents(markers, shapes))).toEqual(
+      normalizeCanvasEvents(drawEvents(markers, { ...shapes, tooltip: false }))
+    );
   });
 
   it.each([
