@@ -156,6 +156,10 @@ export const timelineChartModule: ChartModule = {
     return prepare(ctx).issue;
   },
 
+  getXTickTimes(ctx) {
+    return prepare(ctx).model?.sampleTimes;
+  },
+
   buildOption(ctx, { isGrafanaLegend, plotWidth }): EChartTimelineOption | null {
     const { model } = prepare(ctx);
     if (!model || model.lanes.length === 0) {
@@ -168,9 +172,10 @@ export const timelineChartModule: ChartModule = {
     const bands = getTimelineLaneBands(model.lanes.length, rowHeight);
     const axisStyle = getCartesianAxisStyle(theme);
 
+    const axisRange = mode === 'samples' ? getSampleAxisBounds(model, timeRange) : getTimeAxisBounds(timeRange);
     const xAxis = mergeAxisStyle<XAXisOption>(cartesianTimeDefaultOptions.xAxis, axisStyle, {
-      ...(mode === 'samples' ? getSampleAxisBounds(model, timeRange) : getTimeAxisBounds(timeRange)),
-      ...getTimeXTicks(timeRange, timeZone, plotWidth),
+      ...axisRange,
+      ...getTimeXTicks(timeRange, timeZone, plotWidth, model.sampleTimes && { times: model.sampleTimes, axisRange }),
       axisPointer: { snap: false },
       zlevel: options.zLevel?.axis,
     });

@@ -470,6 +470,9 @@ export interface ChartModule {
   /** Return a known data problem before the chart mounts, or nothing when the chart can render. */
   getDataIssue?(ctx: ChartContext): ChartDataIssue | undefined;
 
+  /** The sample times that have the x ticks. Nothing for ticks on round times. A pan of the x axis uses them. */
+  getXTickTimes?(ctx: ChartContext): number[] | undefined;
+
   getOutsideDataRange?(ctx: ChartContext): AbsoluteTimeRange | undefined;
 
   /**
