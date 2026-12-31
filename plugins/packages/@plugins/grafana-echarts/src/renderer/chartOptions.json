@@ -5793,6 +5793,22 @@
       }
     ],
     "fieldConfig": [
+      {
+        "path": "custom.hideFrom",
+        "description": "Series: Hide in area",
+        "tier": "default",
+        "default": { "tooltip": false, "viz": false, "legend": false },
+        "schema": {
+          "type": "object",
+          "properties": {
+            "tooltip": { "type": "boolean" },
+            "viz": { "type": "boolean" },
+            "legend": { "type": "boolean" }
+          },
+          "required": ["tooltip", "viz", "legend"],
+          "additionalProperties": false
+        }
+      },
       { "path": "unit", "description": "Standard options: Unit", "tier": "default", "schema": { "type": "string" } },
       {
         "path": "min",

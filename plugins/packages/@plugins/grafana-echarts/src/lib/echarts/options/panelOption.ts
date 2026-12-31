@@ -5,6 +5,7 @@ import { type ECBasicOption } from 'echarts/types/dist/shared';
 import { partToWholeSeriesTypes } from 'editor/pie';
 import { panelTypeToAxis } from 'lib/echarts/axes/converters';
 import {
+  isGeoSeriesType,
   isHierarchySeriesType,
   isMultivariateSeriesType,
   isNumberXScatter,
@@ -189,7 +190,10 @@ function resolvePanelContext(rawCtx: ChartContext, sink: TooltipSink): ChartCont
   //   bucket size, as core. The histogram hides the bars of the field (see `buildHistogramOption`).
   // - **boxplot**, because its legend rows are frames, so the override names no field. The strip then removes
   //   the fields of every frame. The boxplot drops hidden series in `buildMultiValueOption`.
+  // - **geo**, because core Geomap does not read `hideFrom.viz`: a hidden field still gives the position, the color
+  //   and the size of the markers.
   const hidesItsOwnMarks =
+    isGeoSeriesType(rawCtx.seriesType) ||
     rawCtx.seriesType === 'boxplot' ||
     partToWholeSeriesTypes.includes(rawCtx.seriesType) ||
     isRelationsSeriesType(rawCtx.seriesType) ||
