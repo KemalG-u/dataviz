@@ -70,8 +70,7 @@
     "fieldOptions": {
       "type": "object",
       "properties": {
-        "custom": { "type": "object", "properties": {}, "additionalProperties": false },
-        "actions": { "type": "array", "items": { "type": "object" } },
+        "custom": { "type": "object" },
         "varMappings": { "type": "object", "additionalProperties": { "type": "string" } },
         "unit": { "type": "string" },
         "min": { "type": ["number", "null"] },
