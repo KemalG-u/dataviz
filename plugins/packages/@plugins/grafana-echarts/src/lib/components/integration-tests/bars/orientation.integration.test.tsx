@@ -88,8 +88,15 @@ describe('bar orientation', () => {
       labels: ['a long category name', 'b', 'c', 'd'],
     },
     { name: 'a wide panel', width: 600, values: [9.87e8, 4e8, 2e8, 1e8] },
-  ])('keeps the byte labels of horizontal bars apart, from 0 B: $name', async ({ width, values, labels }) => {
-    const bytes = categoryFrame([{ name: 'A', values, config: { unit: 'decbytes' } }], labels);
+    { name: 'a fixed Max far above the data', width: 340, values: [5, 4, 3, 2], max: 8e8 },
+    {
+      name: 'a wide name and a longer narrow name',
+      width: 400,
+      values: [1.23e9, 4e8, 2e8, 1e8],
+      labels: ['WWWWWWWWWWWW', 'iiiiiiiiiiiiiiii', 'c', 'd'],
+    },
+  ])('keeps the byte labels of horizontal bars apart, from 0 B: $name', async ({ width, values, labels, max }) => {
+    const bytes = categoryFrame([{ name: 'A', values, config: { unit: 'decbytes', max } }], labels);
     const { axis } = await renderBars(
       [bytes],
       { orientation: VizOrientation.Horizontal, showValues: 'never' },

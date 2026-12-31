@@ -1,11 +1,5 @@
 import { getDuplicateFieldIssue, getFieldShapeIssue, getTextNumberIssue } from './dataShape';
-import {
-  type DataFrame,
-  type Field,
-  formattedValueToString,
-  getFieldDisplayName,
-  type GrafanaTheme2,
-} from '@grafana/data';
+import { type DataFrame, type Field, getFieldDisplayName, type GrafanaTheme2 } from '@grafana/data';
 import {
   AxisPlacement,
   BarAlignment,
@@ -95,7 +89,7 @@ import {
   buildTimeSeriesLegendItems,
 } from 'lib/echarts/options/legendItems';
 import { buildThresholdMarks } from 'lib/echarts/options/thresholds';
-import { getCartesianSeriesColor, getFieldValueFormatters, getValueFormatter } from 'lib/echarts/style';
+import { getCartesianSeriesColor, getFieldValueFormatters } from 'lib/echarts/style';
 import { buildAnnotationTooltipModel } from 'lib/echarts/tooltip/annotation';
 import { indexedFormatterResolver, tooltipItemColor } from 'lib/echarts/tooltip/model';
 import { getPointerTooltipOption } from 'lib/echarts/tooltip/option';
@@ -428,10 +422,7 @@ function buildCategoryOption(
   const seriesArray = Array.isArray(baseSeries) ? baseSeries : baseSeries ? [baseSeries] : [];
   const fields = cartesianSeriesFields(ctx);
   const fieldExtents = horizontal ? categoryPoints({ ...ctx, seriesType }).map(getPointsExtent) : [];
-  const labelSpace = Math.max(
-    getBarLabelSpace(seriesArray, horizontal),
-    getMaxLabelOverhang(fields, fieldExtents, theme, timeZone)
-  );
+  const labelSpace = getBarLabelSpace(seriesArray, horizontal);
   const gridLegend = isGrafanaLegend ? undefined : options.legend;
   const grid = getCartesianGrid(gridLegend, { right: labelSpace });
 
@@ -493,7 +484,9 @@ function buildCategoryOption(
     legend: resolveEChartsLegend(isGrafanaLegend, options.legend, theme),
     grid: {
       ...getCartesianGrid(gridLegend, extraAxisSpacing),
-      ...(hasAxisName ? OUTER_BOUNDS_GRID : {}),
+      // The last label of the value axis of horizontal bars can be wider than the space kept for it, as with a
+      // fixed "Max". ECharts then keeps it in the panel.
+      ...(hasAxisName || horizontal ? OUTER_BOUNDS_GRID : {}),
     },
     ...(horizontal
       ? {
@@ -511,30 +504,13 @@ function buildCategoryOption(
 
 /** The space (px) of the category names left of horizontal bars, with the ECharts label margin. */
 function getCategoryAxisSpace(categories: unknown[], theme: GrafanaTheme2): number {
-  const text = categories.map(String).reduce((longest, name) => (name.length > longest.length ? name : longest), '');
   const { fontFamily } = theme.typography;
-  return (measureTextWidth({ text, fontSize: AXIS_FONT_SIZE, fontFamily }) ?? 0) + CATEGORY_LABEL_MARGIN;
-}
-
-/**
- * The space (px) right of horizontal bars for the last tick label of the value axis.
- * The label is centered on the end of the axis, and `containLabel` does not keep that half. The label of the
- * highest value stands for it, because the ticks come after the layout. Its digits are measured as 0, a wide
- * digit, because the tick has other digits: 1.40 GB is wider than 1.23 GB.
- */
-function getMaxLabelOverhang(
-  fields: Field[],
-  fieldExtents: Array<[number, number] | undefined>,
-  theme: GrafanaTheme2,
-  timeZone?: string
-): number {
-  const { fontFamily } = theme.typography;
-  const widths = fieldExtents.map((extent, i) => {
-    const text =
-      extent && fields[i] ? formattedValueToString(getValueFormatter(fields[i], theme, timeZone)(extent[1])) : '';
-    return measureTextWidth({ text: text.replace(/\d/g, '0'), fontSize: AXIS_FONT_SIZE, fontFamily }) ?? 0;
-  });
-  return Math.ceil(Math.max(0, ...widths) / 2);
+  const widest = categories.reduce<number>(
+    (width, name) =>
+      Math.max(width, measureTextWidth({ text: String(name), fontSize: AXIS_FONT_SIZE, fontFamily }) ?? 0),
+    0
+  );
+  return widest + CATEGORY_LABEL_MARGIN;
 }
 
 /** The lowest and the highest drawn value of a series. */
