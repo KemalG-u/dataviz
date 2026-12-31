@@ -117,7 +117,11 @@ export function getCoreYTickIncrement(min: number, max: number, axisLength: numb
     return undefined;
   }
   const space = getYTickSpace(axisLength);
-  for (let exp = Math.floor(Math.log10((space / axisLength) * delta)) - 1; exp < 32; exp++) {
+  const smallest = (space / axisLength) * delta;
+  if (!(smallest > 0)) {
+    return undefined;
+  }
+  for (let exp = Math.floor(Math.log10(smallest)) - 1; exp < 32; exp++) {
     for (const multiple of INCR_MULTIPLES) {
       // `1e-1` notation, as uPlot, gives an exact step.
       const incr = Number(`${multiple}e${exp}`);
@@ -146,6 +150,10 @@ export function getLabelTickIncrement(
   }
   // A step with less space than the gap between two labels is too small for each label.
   const smallest = (X_TICK_LABEL_GAP / axisLength) * delta;
+  // A range near the smallest or the largest number has no step, and the search does not end.
+  if (!(smallest > 0) || !Number.isFinite(smallest)) {
+    return undefined;
+  }
   for (let exp = Math.floor(Math.log10(smallest)); ; exp++) {
     for (const multiple of INCR_MULTIPLES) {
       const incr = Number(`${multiple}e${exp}`);

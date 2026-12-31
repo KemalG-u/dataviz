@@ -56,6 +56,10 @@ describe('getCoreYTickIncrement', () => {
     expect(getCoreYTickIncrement(0, 1, 0)).toBeUndefined();
   });
 
+  it('has no step for a range so small that the tick space of it is 0', () => {
+    expect(getCoreYTickIncrement(0, Number.MIN_VALUE, 400)).toBeUndefined();
+  });
+
   it('gives the decimals of the step', () => {
     expect(getYTickDecimals(0.5)).toBe(1);
     expect(getYTickDecimals(0.25)).toBe(2);
@@ -130,6 +134,13 @@ describe('getLabelTickIncrement', () => {
     expect(getLabelTickIncrement(5, 5, 300, () => 60)).toBeUndefined();
     expect(getLabelTickIncrement(0, Infinity, 300, () => 60)).toBeUndefined();
     expect(getLabelTickIncrement(0, 100, 0, () => 60)).toBeUndefined();
+  });
+
+  it('ends for a range near the smallest and the largest number', () => {
+    expect(getLabelTickIncrement(0, Number.MIN_VALUE, 400, () => 60)).toBeUndefined();
+    expect(getLabelTickIncrement(0, Number.MAX_VALUE, 10, () => 60)).toBeUndefined();
+    expect(getLabelTickIncrement(0, 1e-320, 400, () => 60)).toBeGreaterThan(0);
+    expect(getLabelTickIncrement(0, 1.7e308, 400, () => 60)).toBeGreaterThan(0);
   });
 });
 
