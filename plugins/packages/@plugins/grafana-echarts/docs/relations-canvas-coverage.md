@@ -63,7 +63,7 @@ Canvas tests set these values for stable output:
 | `relationsRepulsion`              | Automatic     | ■ force suite      | ■ 900            |
 | `relationsEdgeLength`             | Automatic     | ■ force suite      | ■ 200            |
 | `relationsGravity`                | Automatic     | ■ force suite      | ■ 1              |
-| `relationsLayoutAnimation`        | `false`       | ·                  | ■ mid-simulation |
+| `relationsLayoutAnimation`        | `false`       | ■ force suite      | ■ mid-simulation |
 | `animation.enabled`               | `false`       | n/a                | n/a              |
 
 ECharts ignores `animation.enabled` for graph. Graph uses `relationsLayoutAnimation` for force layout steps. Sankey and chord use `animation.enabled`.
