@@ -62,7 +62,13 @@ import {
   timeSeriesSyncedSeries,
   timeSeriesToEChartsOption,
 } from 'lib/echarts/converters/timeSeries';
-import { getCartesianGrid, getTimeCartesianGrid, OUTER_BOUNDS_GRID, X_AXIS_SPACE } from 'lib/echarts/grid/grid';
+import {
+  getCartesianGrid,
+  getHorizontalBarGrid,
+  getTimeCartesianGrid,
+  OUTER_BOUNDS_GRID,
+  X_AXIS_SPACE,
+} from 'lib/echarts/grid/grid';
 import { buildAnnotationMarkerSeries } from 'lib/echarts/options/annotationMarkers';
 import {
   buildAnnotationSeries,
@@ -105,10 +111,8 @@ import {
   resolveFieldThresholds,
   thresholdDisplayForMode,
 } from 'lib/grafana/fields/thresholds';
-import { measureTextWidth } from 'lib/grafana/fitFontSize';
 import { isNumberField } from 'lib/grafana/narrowing';
-import { getXTickSpacing } from 'lib/echarts/axes/xTickSpacing';
-import { type SeriesPoints } from 'lib/echarts/tooltip/proximity';
+import { getXTickSpacing, X_TICK_LABEL_GAP } from 'lib/echarts/axes/xTickSpacing';
 import { getSeriesExtents } from 'lib/echarts/axes/yTicks';
 import { getTimeXTicks } from 'lib/echarts/axes/timeXTicks';
 import { getTimeAxisLabelFormatter, isUtcTimeZone } from 'lib/grafana/timeAxisFormat';
@@ -130,8 +134,8 @@ import {
 import { buildCandlestickExemplarSeries, buildTimeExemplarSeries } from './exemplars';
 import { buildHistogramChartOption, buildHistogramLegendItems, getHistogramDataIssue } from './histogram';
 
-/** The ECharts gap between an axis and its labels. https://echarts.apache.org/en/option.html#yAxis.axisLabel.margin */
-const CATEGORY_LABEL_MARGIN = 8;
+/** The height in pixels of the labels of a horizontal value axis, with the gap of 8 px to the axis. */
+const VALUE_LABEL_HEIGHT = AXIS_FONT_SIZE + 8;
 
 // The default emphasis only makes the color a little lighter, which you cannot see on a line with no points. `bolder`
 // adds 1 px. ECharts has one emphasis state, so the line of the tooltip point gets it too.
@@ -390,7 +394,7 @@ function isHorizontalCategory(
   return seriesType === 'bar' && isHorizontalBars(options.orientation, true, plotWidth, plotHeight);
 }
 
-/** Horizontal bars pick the ticks of their value axis from the plot width, and a new size can turn Auto bars. */
+/** A new size can turn Auto bars, and the spacing of the category names of horizontal bars is for one height. */
 function canBeHorizontal(ctx: ChartContext): boolean {
   return (
     ctx.seriesType === 'bar' &&
@@ -417,17 +421,8 @@ function buildCategoryOption(
   const categoryData = categoryCartesianToEChartsOption({ ...ctx, seriesType }, { horizontal, plotLength });
   const axisStyle = getCartesianAxisStyle(theme);
 
-  const categories = categoryData.categories ?? [];
-  const baseSeries = categoryData.series;
-  const seriesArray = Array.isArray(baseSeries) ? baseSeries : baseSeries ? [baseSeries] : [];
-  const fields = cartesianSeriesFields(ctx);
-  const fieldExtents = horizontal ? categoryPoints({ ...ctx, seriesType }).map(getPointsExtent) : [];
-  const labelSpace = getBarLabelSpace(seriesArray, horizontal);
-  const gridLegend = isGrafanaLegend ? undefined : options.legend;
-  const grid = getCartesianGrid(gridLegend, { right: labelSpace });
-
-  const categorySpace = horizontal ? getCategoryAxisSpace(categories, theme) : 0;
   // One value axis per distinct field unit; each series is pinned to its unit's axis.
+  const fields = cartesianSeriesFields(ctx);
   const axes = buildCartesianYAxes({
     fields,
     baseYAxis: cartesianCategoryDefaultOptions.yAxis,
@@ -437,20 +432,13 @@ function buildCategoryOption(
     fallbackFormatter: formatValue,
     zlevel: options.zLevel?.axis,
     horizontal,
-    ...(horizontal && plotWidth != null
-      ? {
-          coreTicks: {
-            axisLength: plotWidth - categorySpace - Number(grid.left) - Number(grid.right),
-            fieldExtents,
-            startSpace: categorySpace,
-            endSpace: labelSpace,
-          },
-        }
-      : {}),
+    ...(horizontal ? { labelGap: X_TICK_LABEL_GAP } : {}),
     ...getBarFieldSets(fields, ctx),
     colorOf: (field) => getCartesianSeriesColor(field, ctx.frames, theme),
   });
 
+  const baseSeries = categoryData.series;
+  const seriesArray = Array.isArray(baseSeries) ? baseSeries : baseSeries ? [baseSeries] : [];
   const indexedSeries = seriesArray.map((cartesian, i) => ({
     ...withLineEmphasis(cartesian, BOLDER_LINE),
     ...(horizontal
@@ -463,9 +451,16 @@ function buildCategoryOption(
   // no grid lines or ticks, and "Highlight full area on hover" draws a band over
   // the hovered category. The x tick options (rotation, max length, minimum
   // spacing) apply to the labels.
+  const categories = categoryData.categories ?? [];
   const categoryAxis: CartesianAxisOption = {
     data: categories,
-    axisLabel: getCategoryTickLabel(options, categories.length, plotLength),
+    axisLabel: {
+      ...getCategoryTickLabel(options, categories.length, plotLength),
+      // ECharts adds 3 px at each side of a label when it keeps the labels in the outer bounds. Beside horizontal bars,
+      // there is no label next to a category name.
+      // https://echarts.apache.org/en/option.html#yAxis.axisLabel.textMargin
+      ...(horizontal ? { textMargin: 0 } : {}),
+    },
     splitLine: { show: false },
     axisTick: { show: false },
     ...(options.fullHighlight && resolvePanelStacking(options) === StackingMode.None
@@ -473,24 +468,23 @@ function buildCategoryOption(
       : {}),
   };
   const spacing = getAxisGridSpacing(axes);
+  const labelSpace = getBarLabelSpace(seriesArray, horizontal);
   const hasAxisName = (axes.leftNameCount ?? 0) + (axes.rightNameCount ?? 0) > 0;
-  const extraAxisSpacing = hasAxisName
-    ? horizontal
-      ? { right: labelSpace }
-      : { top: labelSpace }
-    : horizontal
-      ? { bottom: spacing.left, top: spacing.right, right: labelSpace }
-      : { ...spacing, top: labelSpace };
+  const gridLegend = isGrafanaLegend ? undefined : options.legend;
+  const extraAxisSpacing = { ...(hasAxisName ? {} : spacing), top: labelSpace };
 
   return {
     ...cartesianCategoryDefaultOptions,
     legend: resolveEChartsLegend(isGrafanaLegend, options.legend, theme),
-    grid: {
-      ...getCartesianGrid(gridLegend, extraAxisSpacing),
-      // ECharts keeps the labels inside the grid with an axis name, and with an end label of horizontal bars that the
-      // space beside the grid cannot hold (`labelInset`).
-      ...(hasAxisName || (axes.labelInset ?? 0) > 0 ? OUTER_BOUNDS_GRID : {}),
-    },
+    grid: horizontal
+      ? getHorizontalBarGrid(gridLegend, labelSpace, {
+          top: spacing.right + (axes.rightAxisCount > 0 ? VALUE_LABEL_HEIGHT : 0),
+          bottom: spacing.left + (axes.leftAxisCount > 0 ? VALUE_LABEL_HEIGHT : 0),
+        })
+      : {
+          ...getCartesianGrid(gridLegend, extraAxisSpacing),
+          ...(hasAxisName ? OUTER_BOUNDS_GRID : {}),
+        },
     ...(horizontal
       ? {
           // The first category at the top, as core horizontal bars.
@@ -503,28 +497,6 @@ function buildCategoryOption(
         }),
     series,
   };
-}
-
-/** The space (px) of the category names left of horizontal bars, with the ECharts label margin. */
-function getCategoryAxisSpace(categories: unknown[], theme: GrafanaTheme2): number {
-  const { fontFamily } = theme.typography;
-  const widest = categories.reduce<number>(
-    (width, name) =>
-      Math.max(width, measureTextWidth({ text: String(name), fontSize: AXIS_FONT_SIZE, fontFamily }) ?? 0),
-    0
-  );
-  return widest + CATEGORY_LABEL_MARGIN;
-}
-
-/** The lowest and the highest drawn value of a series. */
-function getPointsExtent({ y }: SeriesPoints): [number, number] | undefined {
-  let extent: [number, number] | undefined;
-  for (const value of Array.from(y)) {
-    if (value != null && Number.isFinite(value)) {
-      extent = extent ? [Math.min(extent[0], value), Math.max(extent[1], value)] : [value, value];
-    }
-  }
-  return extent;
 }
 
 /**
@@ -553,7 +525,8 @@ function getCategoryTickLabel(options: PanelOptions, categoryCount: number, plot
 /**
  * Grid space (px) for bar value labels outside the bar ends, so the label of the
  * largest bar is not cut at the plot edge: above vertical bars, right of
- * horizontal bars.
+ * horizontal bars. `registerAxisLabelGap` measures the values of horizontal bars, and gives
+ * a wider value more space. This space stays in a narrow panel too.
  */
 function getBarLabelSpace(
   series: Array<{ type?: string; label?: { show?: boolean; fontSize?: unknown } }>,

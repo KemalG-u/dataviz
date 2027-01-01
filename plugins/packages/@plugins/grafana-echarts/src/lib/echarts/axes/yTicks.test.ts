@@ -2,7 +2,7 @@ import {
   getCoreYAxisTicks,
   getCoreYRange,
   getCoreYTickIncrement,
-  getLabelTickIncrement,
+  getNextTickIncrement,
   getSeriesExtents,
   getTicksInRange,
   getYTickDecimals,
@@ -112,37 +112,31 @@ describe('getTicksInRange', () => {
   });
 });
 
-describe('getLabelTickIncrement', () => {
-  it('gives the smallest step with space for the widest label', () => {
-    // 300 px for 0 to 100: a step of 20 has 60 px, and a step of 25 has 75 px.
-    expect(getLabelTickIncrement(0, 100, 300, () => 60)).toBe(20);
-    expect(getLabelTickIncrement(0, 100, 300, () => 61)).toBe(25);
-    expect(getLabelTickIncrement(0, 100, 300, (tick) => (tick === 80 ? 61 : 20))).toBe(25);
+describe('getNextTickIncrement', () => {
+  it('gives the next step of uPlot', () => {
+    expect([1, 2, 2.5, 5, 10].map((step) => getNextTickIncrement(step))).toEqual([2, 2.5, 5, 10, 20]);
+    // ECharts also has steps of 3.
+    expect(getNextTickIncrement(300)).toBe(500);
+    expect(getNextTickIncrement(0.25)).toBe(0.5);
   });
 
-  it('counts the ticks of the range that ECharts rounds to the step', () => {
-    // 0 to 123 with a step of 25 ends at 125: 5 steps of 60 px.
-    expect(getLabelTickIncrement(0, 123, 300, () => 60)).toBe(25);
-    expect(getLabelTickIncrement(-40, 100, 300, () => 60)).toBe(50);
+  it('gives the step itself only when it is a step of uPlot', () => {
+    expect(getNextTickIncrement(200, true)).toBe(200);
+    expect(getNextTickIncrement(300, true)).toBe(500);
   });
 
-  it('gives a step of the full range when no two labels fit', () => {
-    expect(getLabelTickIncrement(0, 100, 300, () => 1000)).toBe(100);
+  it('ignores the float error of a step', () => {
+    // 0.20000000000000007 and 0.19999999999999996
+    expect(getNextTickIncrement(0.6000000000000001 - 0.4, true)).toBe(0.2);
+    expect(getNextTickIncrement(1 - 0.8)).toBe(0.25);
   });
 
-  it('gives no step without a range or a layout', () => {
-    expect(getLabelTickIncrement(5, 5, 300, () => 60)).toBeUndefined();
-    expect(getLabelTickIncrement(0, Infinity, 300, () => 60)).toBeUndefined();
-    expect(getLabelTickIncrement(0, 100, 0, () => 60)).toBeUndefined();
-  });
-
-  it('ends for a range near the smallest and the largest number', () => {
-    expect(getLabelTickIncrement(0, Number.MIN_VALUE, 400, () => 60)).toBeUndefined();
-    expect(getLabelTickIncrement(0, Number.MAX_VALUE, 10, () => 60)).toBeUndefined();
-    expect(getLabelTickIncrement(0, Number.MAX_VALUE, 400, () => 60)).toBeUndefined();
-    expect(getLabelTickIncrement(0, 1e-320, 400, () => 60)).toBeGreaterThan(0);
-    expect(getLabelTickIncrement(0, 1.7e308, 400, () => 60)).toBeUndefined();
-    expect(getLabelTickIncrement(0, 1e308, 400, () => 60)).toBe(2e307);
+  it('ends for a step near the smallest and the largest number', () => {
+    expect(getNextTickIncrement(Number.MIN_VALUE)).toBeGreaterThan(Number.MIN_VALUE);
+    expect(getNextTickIncrement(1e308)).toBeUndefined();
+    expect(getNextTickIncrement(Infinity)).toBeUndefined();
+    expect(getNextTickIncrement(0)).toBeUndefined();
+    expect(getNextTickIncrement(NaN)).toBeUndefined();
   });
 });
 

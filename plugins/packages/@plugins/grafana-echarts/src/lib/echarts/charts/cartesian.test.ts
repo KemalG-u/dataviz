@@ -17,6 +17,7 @@ import {
 } from '@grafana/data';
 import {
   AxisPlacement,
+  type GraphFieldConfig,
   GraphThresholdsStyleMode,
   GraphTransform,
   ScaleDistribution,
@@ -26,6 +27,7 @@ import {
 import { type CartesianSingleValueSeriesType } from 'editor/types';
 import { type CallbackDataParams } from 'echarts/types/dist/shared';
 import { toSymlog } from 'lib/echarts/axes/symlog';
+import { type AxisLabelGap } from 'lib/echarts/axes/axisLabelGap';
 import { cartesianChartModule } from 'lib/echarts/charts/cartesian';
 import { type ChartContext } from 'lib/echarts/charts/types';
 import { getBarBandCount, getNumberSpan, getTimeBandCount } from 'lib/echarts/converters/timeSeries';
@@ -160,26 +162,23 @@ describe('cartesian bars: orientation', () => {
     expect(rebuild(context([categoryFrame()], { orientation: Horizontal }, 'line'))).toBe(false);
   });
 
-  it('gives the value axis a tick step from the plot width, on horizontal bars only (#1363)', () => {
-    const axisOf = (orientation: VizOrientation, plotWidth: number, values = [0, 50, 100]) => {
-      const frame = toDataFrame({
-        fields: [
-          { name: 'category', type: FieldType.string, values: ['a', 'b', 'c'] },
-          { name: 'A', type: FieldType.number, values, config: { unit: 'decbytes' } },
-        ],
-      });
-      const option = build(context([frame], { orientation }), plotWidth);
+  it('gives a linear value axis a label gap, on horizontal bars only (#1363)', () => {
+    const axisOf = (orientation: VizOrientation, custom: GraphFieldConfig = {}) => {
+      const frame = categoryFrame();
+      frame.fields[1].config = { ...frame.fields[1].config, custom };
+      const option = build(context([frame], { orientation }), 300, 200);
       const axis = orientation === VizOrientation.Horizontal ? option.xAxis : option.yAxis;
-      return (axis as Array<{ minInterval?: number; axisLabel?: { hideOverlap?: boolean } }>)[0];
+      return (axis as Array<AxisLabelGap & { axisLabel?: { hideOverlap?: boolean } }>)[0];
     };
-    const narrow = axisOf(VizOrientation.Horizontal, 200);
-    const wide = axisOf(VizOrientation.Horizontal, 800);
-    expect(narrow.axisLabel?.hideOverlap).toBe(true);
-    expect(narrow.minInterval).toBeGreaterThan(wide.minInterval ?? Infinity);
-    expect(axisOf(VizOrientation.Vertical, 200)).not.toHaveProperty('minInterval');
-    expect(axisOf(VizOrientation.Vertical, 200).axisLabel).not.toHaveProperty('hideOverlap');
-    // With no drawn value, ECharts picks the ticks.
-    expect(axisOf(VizOrientation.Horizontal, 200, [NaN, NaN, NaN])).not.toHaveProperty('minInterval');
+    const { Horizontal, Vertical } = VizOrientation;
+    expect(axisOf(Horizontal)).toMatchObject({ labelGap: 18, axisLabel: { hideOverlap: true } });
+    expect(axisOf(Vertical)).not.toHaveProperty('labelGap');
+    expect(axisOf(Vertical).axisLabel).not.toHaveProperty('hideOverlap');
+    // A log and a symlog axis have a tick at each power, and a hidden axis has no labels.
+    for (const type of [ScaleDistribution.Log, ScaleDistribution.Symlog]) {
+      expect(axisOf(Horizontal, { scaleDistribution: { type, log: 10 } })).not.toHaveProperty('labelGap');
+    }
+    expect(axisOf(Horizontal, { axisPlacement: AxisPlacement.Hidden })).not.toHaveProperty('labelGap');
   });
 
   it('puts the categories on y in a tall panel, as core Auto orientation', () => {
@@ -405,10 +404,13 @@ describe('cartesian bars: axis label', () => {
     expect(option.grid).toMatchObject({ containLabel: true });
   });
 
-  it('keeps the outer bounds with no bottom spacing on horizontal bars with an axis label', () => {
+  it('keeps the axis label of horizontal bars out of the outer bounds', () => {
     const option = build(context([labeledFrame(AxisPlacement.Left)], { orientation: VizOrientation.Horizontal }));
-    expect(option.grid).toMatchObject(OUTER_BOUNDS_GRID);
-    expect(option.grid).toMatchObject({ bottom: 0 });
+    // `registerAxisLabelGap` measures the labels in the bounds. The labels and the name are 40 px high.
+    expect(option.grid).toMatchObject({ ...OUTER_BOUNDS_GRID, outerBoundsMode: 'none' });
+    expect(option.grid).toMatchObject({ top: 8, bottom: 40, outerBounds: { top: 8, bottom: 0 } });
+    const top = build(context([labeledFrame(AxisPlacement.Right)], { orientation: VizOrientation.Horizontal }));
+    expect(top.grid).toMatchObject({ top: 48, bottom: 0, outerBounds: { top: 8, bottom: 0 } });
   });
 
   it('does not add extra axis spacing when outerBoundsContain handles named axes', () => {

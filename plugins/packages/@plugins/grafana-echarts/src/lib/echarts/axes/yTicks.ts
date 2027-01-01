@@ -5,8 +5,6 @@
 // https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/uPlot/config/UPlotAxisBuilder.ts
 // `rangeNum` and `findIncr` of uPlot 1.6: https://github.com/leeoniya/uPlot/blob/master/src/utils.js
 
-import { X_TICK_LABEL_GAP } from 'lib/echarts/axes/xTickSpacing';
-
 /** Core uses the small y tick space when the axis is 150 px or shorter (`Y_TICK_SPACING_PANEL_HEIGHT`). */
 const Y_TICK_SPACE_SMALL_AXIS = 150;
 /** The minimum distance in pixels between two y ticks (`Y_TICK_SPACING_NORMAL`, `Y_TICK_SPACING_SMALL`). */
@@ -133,45 +131,23 @@ export function getCoreYTickIncrement(min: number, max: number, axisLength: numb
   return undefined;
 }
 
-/**
- * The smallest uPlot tick step at which the labels of a value axis along x do not touch. `spaceOf` gives the
- * space in pixels that the label of a tick needs. The ticks are the multiples of the step around the range,
- * because ECharts rounds a range that fits the data to its ticks.
- */
-export function getLabelTickIncrement(
-  min: number,
-  max: number,
-  axisLength: number,
-  spaceOf: (tick: number) => number
-): number | undefined {
-  const delta = max - min;
-  if (!(delta > 0) || !Number.isFinite(delta) || !(axisLength > 0)) {
+/** The first uPlot tick step above `step`, or `step` itself with `inclusive`. Undefined above the largest number. */
+export function getNextTickIncrement(step: number, inclusive = false): number | undefined {
+  if (!(step > 0) || !Number.isFinite(step)) {
     return undefined;
   }
-  // A step with less space than the gap between two labels is too small for each label.
-  const smallest = (X_TICK_LABEL_GAP / axisLength) * delta;
-  // A range near the smallest or the largest number has no step, and the search does not end.
-  if (!(smallest > 0) || !Number.isFinite(smallest)) {
-    return undefined;
-  }
-  for (let exp = Math.floor(Math.log10(smallest)); ; exp++) {
+  // Without the float error, for example 0.20000000000000007.
+  const from = Number(step.toPrecision(12));
+  // From the exponent of the smallest number to the exponent of the largest number.
+  for (let exp = Math.max(-324, Math.floor(Math.log10(from))); exp <= 308; exp++) {
     for (const multiple of INCR_MULTIPLES) {
       const incr = Number(`${multiple}e${exp}`);
-      if (!Number.isFinite(incr)) {
-        return undefined;
-      }
-      if (incr >= delta) {
-        return incr;
-      }
-      if (incr < smallest) {
-        continue;
-      }
-      const ticks = getTicksInRange(roundDown(min, incr), roundUp(max, incr), incr);
-      if (ticks.length > 1 && axisLength / (ticks.length - 1) >= Math.max(...ticks.map(spaceOf))) {
+      if (Number.isFinite(incr) && (incr > from || (inclusive && incr === from))) {
         return incr;
       }
     }
   }
+  return undefined;
 }
 
 /** The decimals of the tick labels: the decimals of the step, as core (`guessDecimals`), or none. */
