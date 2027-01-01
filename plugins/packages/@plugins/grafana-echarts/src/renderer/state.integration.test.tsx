@@ -250,6 +250,32 @@ describe('the state of an update after a panel error', () => {
     await waitFor(() => expect(states.at(-1)).toEqual({ state: 'ready', notices: [] }));
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
+
+  it('gives no panel-error of the earlier spec when update comes before the effects of its view', async () => {
+    // Without `act`, React runs the effects of a commit in a later task, as in a browser. A `MutationObserver` runs
+    // before that task, so `update` comes between the commit of the error view and its effects.
+    const env = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+    const isActEnvironment = env.IS_REACT_ACT_ENVIRONMENT;
+    env.IS_REACT_ACT_ENVIRONMENT = false;
+    const el = sizedElement();
+    const states: RenderState[] = [];
+    let handle: ReturnType<typeof render> | undefined;
+    const observer = new MutationObserver(() => {
+      if (el.querySelector('[data-viz-state="error"]')) {
+        observer.disconnect();
+        handle?.update(fixtureSpec('smoke-gauge'));
+      }
+    });
+    observer.observe(el, { childList: true, subtree: true });
+    try {
+      handle = render(el, noNumberField(), { onState: (state) => states.push(state) });
+      await waitFor(() => expect(states.at(-1)?.state).toBe('ready'));
+      expect(states.map(({ state }) => state)).toEqual(['ready']);
+    } finally {
+      observer.disconnect();
+      env.IS_REACT_ACT_ENVIRONMENT = isActEnvironment;
+    }
+  });
 });
 
 describe('the state of a stat draw', () => {
