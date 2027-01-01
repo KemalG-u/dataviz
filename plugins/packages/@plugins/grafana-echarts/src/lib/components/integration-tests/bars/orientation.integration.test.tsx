@@ -1,4 +1,4 @@
-import { VizOrientation } from '@grafana/schema';
+import { ScaleDistribution, VizOrientation } from '@grafana/schema';
 import { cleanup } from '@testing-library/react';
 import { barRects, categoryFrame, drawnTexts, renderBars } from 'test/barCanvas';
 import { X_TICK_LABEL_GAP } from 'lib/echarts/axes/xTickSpacing';
@@ -135,7 +135,7 @@ describe('bar orientation', () => {
     { name: 'short names', values: [4.4e8, 4e8, 2e8, 1e8] },
   ])('keeps the tick label gap of horizontal bars at each width: $name', async ({ values, labels }) => {
     const bytes = categoryFrame([{ name: 'A', values, config: { unit: 'decbytes' } }], labels);
-    for (let width = 220; width <= 620; width += 20) {
+    for (const width of [220, 240, 340, 480, 620]) {
       const ticks = await byteTicks(
         [bytes],
         { orientation: VizOrientation.Horizontal, showValues: 'never' },
@@ -162,5 +162,58 @@ describe('bar orientation', () => {
     // Four times the font size is kept for the bar values. The label must not add its own space to it.
     expect(rightSpace).toBeGreaterThanOrEqual(0);
     expect(rightSpace).toBeLessThan(48);
+  });
+
+  it.each([ScaleDistribution.Log, ScaleDistribution.Symlog])(
+    'keeps a wide last label of horizontal bars in the panel on a %s axis',
+    async (type) => {
+      const config = { unit: 'suffix: requests per second', custom: { scaleDistribution: { type, log: 10 } } };
+      const wide = categoryFrame([{ name: 'A', values: [1000, 100, 10, 1], config }]);
+      const { axis } = await renderBars(
+        [wide],
+        { orientation: VizOrientation.Horizontal, showValues: 'always' },
+        { width: 800, height: 300 }
+      );
+      const ticks = drawnTexts(axis).filter(({ text }) => text.endsWith('requests per second'));
+      const right = Math.max(...ticks.map(({ text, x }) => x + labelWidth(text) / 2));
+      expect(ticks.length).toBeGreaterThan(1);
+      expect(right).toBeLessThanOrEqual(800);
+    }
+  );
+
+  it('keeps the tick label gap of horizontal bars with a wide lowest label', async () => {
+    const config = { unit: 'suffix: requests', min: -1000 };
+    const negative = categoryFrame([{ name: 'A', values: [950, 400, 200, 100], config }], ['a', 'b', 'c', 'd']);
+    for (const width of [260, 360, 480, 620]) {
+      const { axis } = await renderBars(
+        [negative],
+        { orientation: VizOrientation.Horizontal, showValues: 'never' },
+        { width, height: 300 }
+      );
+      const ticks = drawnTexts(axis)
+        .filter(({ text }) => text.endsWith('requests'))
+        .sort((a, b) => a.x - b.x);
+      cleanup();
+      ticks.slice(1).forEach((tick, i) => {
+        const gap = tick.x - ticks[i].x - (labelWidth(ticks[i].text) + labelWidth(tick.text)) / 2;
+        expect({ width, gap: Math.max(gap, X_TICK_LABEL_GAP - 0.5) }).toEqual({ width, gap });
+      });
+    }
+  });
+
+  it('keeps no space for an axis name that the panel does not draw', async () => {
+    const values = [9.7e8, 4e8, 2e8, 1e8];
+    // One axis for the unit: it takes the name of the first field only.
+    const named = categoryFrame([
+      { name: 'A', values, config: { unit: 'decbytes' } },
+      { name: 'B', values, config: { unit: 'decbytes', custom: { axisLabel: 'Size' } } },
+    ]);
+    const ticks = await byteTicks(
+      [named],
+      { orientation: VizOrientation.Horizontal, showValues: 'always' },
+      { width: 340, height: 300 }
+    );
+    const last = ticks[ticks.length - 1];
+    expect(340 - (last.x + labelWidth(last.text) / 2)).toBeLessThan(48);
   });
 });

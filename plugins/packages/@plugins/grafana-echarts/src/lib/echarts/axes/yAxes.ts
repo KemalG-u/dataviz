@@ -148,7 +148,8 @@ export function getFieldAxisSides(fields: Field[], percentFields?: Set<Field>): 
 interface CoreTicksInput {
   axisLength: number;
   fieldExtents: Array<[number, number] | undefined>;
-  /** The space (px) right of horizontal bars that can hold the right half of the last tick label. */
+  /** Horizontal bars: the space (px) left and right of the grid that can hold half of an end label of the axis. */
+  startSpace?: number;
   endSpace?: number;
 }
 
@@ -214,7 +215,7 @@ export function buildCartesianYAxes(params: {
   /** The limits of each axis after a drag zoom (`useXYZoom`). They replace the range of the settings. */
   zoom?: AxisLimits[];
 }): CartesianYAxes {
-  let endLabelInset = 0;
+  let labelInset = 0;
   const {
     fields,
     baseYAxis,
@@ -253,6 +254,13 @@ export function buildCartesianYAxes(params: {
   let leftNameCount = 0;
   let rightNameCount = 0;
   let splitLineAssigned = initialLeftCount > 0 || initialRightCount > 0;
+
+  // With an axis name, ECharts keeps every label inside the grid, so the space beside the grid does not count.
+  const named = units.some((unit, index) => {
+    const [first] = byUnit.get(unit) ?? [];
+    const custom: GraphFieldConfig = (first && getFieldConfigFromField(first).custom) ?? {};
+    return sides[index] !== 'hidden' && Boolean(custom.axisLabel);
+  });
 
   const yAxis = units.map((unit, groupIndex) => {
     const groupFields = byUnit.get(unit) ?? [];
@@ -323,12 +331,26 @@ export function buildCartesianYAxes(params: {
           fontFamily: theme.typography.fontFamily,
         }) ?? 0
       );
-    const step =
-      horizontal && threshold == null && !hidden
-        ? getGroupMinInterval(groupFields, fields, range, coreTicks, labelWidth)
+    const ends = horizontal && !hidden ? getGroupEnds(groupFields, fields, range, coreTicks) : undefined;
+    // The end labels are centered on the ends of the axis. A label that the space beside the grid cannot hold makes
+    // ECharts shorten the axis, so the tick step is for the shorter axis.
+    let inset = 0;
+    if (ends && coreTicks) {
+      const half = (value: number) =>
+        Math.ceil(labelWidth(threshold == null ? value : fromSymlog(value, threshold)) / 2);
+      const startOverflow = half(ends.min) - (coreTicks.startSpace ?? 0);
+      const end = half(ends.max);
+      if (named || startOverflow > 0 || end > (coreTicks.endSpace ?? 0)) {
+        inset = end + Math.max(0, startOverflow);
+      }
+    }
+    labelInset = Math.max(labelInset, inset);
+    const minInterval =
+      ends && coreTicks && threshold == null && range.type !== 'log'
+        ? getLabelTickIncrement(ends.min, ends.max, coreTicks.axisLength - inset, (value) =>
+            getXTickSpace(labelWidth(value))
+          )
         : undefined;
-    const minInterval = step?.minInterval;
-    endLabelInset = Math.max(endLabelInset, step?.endInset ?? 0);
     const color = custom.axisColorMode === AxisColorMode.Series ? colorOf?.(representative) : undefined;
     const name = !hidden && custom.axisLabel ? custom.axisLabel : undefined;
     if (name) {
@@ -414,7 +436,7 @@ export function buildCartesianYAxes(params: {
 
   const seriesYAxisIndex = fields.map((field) => unitAxisIndex.get(unitGroupOf(field, percentFields)) ?? 0);
 
-  return { yAxis, seriesYAxisIndex, leftAxisCount, rightAxisCount, leftNameCount, rightNameCount, endLabelInset };
+  return { yAxis, seriesYAxisIndex, leftAxisCount, rightAxisCount, leftNameCount, rightNameCount, labelInset };
 }
 
 /** The extent of the drawn values of the fields of one axis. Undefined with no drawn value. */
@@ -423,35 +445,16 @@ function getGroupExtent(groupFields: Field[], fields: Field[], { fieldExtents }:
   return extents.length > 0 ? { min: Math.min(...extents), max: Math.max(...extents) } : undefined;
 }
 
-/**
- * The smallest tick step at which the labels of a value axis along x do not touch, and `endInset`, the px by which
- * the axis gets shorter to keep the last label in the panel. The last label is centered on the end of the axis, so
- * the axis needs half of it unless `endSpace` holds it. Undefined for a log axis, without a layout or with no drawn
- * value.
- */
-function getGroupMinInterval(
-  groupFields: Field[],
-  fields: Field[],
-  range: AxisRange,
-  coreTicks: CoreTicksInput | undefined,
-  labelWidth: (value: number) => number
-) {
+/** The lowest and the highest value of a value axis. Undefined without a layout or with no drawn value. */
+function getGroupEnds(groupFields: Field[], fields: Field[], range: AxisRange, coreTicks: CoreTicksInput | undefined) {
   const extent = coreTicks && getGroupExtent(groupFields, fields, coreTicks);
-  if (!extent || range.type === 'log') {
+  if (!extent) {
     return undefined;
   }
-  const zero = range.scale === false ? 0 : undefined;
-  const min =
-    typeof range.min === 'function' ? range.min(extent) : (range.min ?? Math.min(extent.min, zero ?? Infinity));
-  const max =
-    typeof range.max === 'function' ? range.max(extent) : (range.max ?? Math.max(extent.max, zero ?? -Infinity));
-  const half = Math.ceil(labelWidth(max) / 2);
-  const endInset = half > (coreTicks.endSpace ?? 0) ? half : 0;
+  const zero = range.scale === false && range.type !== 'log' ? 0 : undefined;
   return {
-    minInterval: getLabelTickIncrement(min, max, coreTicks.axisLength - endInset, (value) =>
-      getXTickSpace(labelWidth(value))
-    ),
-    endInset,
+    min: typeof range.min === 'function' ? range.min(extent) : (range.min ?? Math.min(extent.min, zero ?? Infinity)),
+    max: typeof range.max === 'function' ? range.max(extent) : (range.max ?? Math.max(extent.max, zero ?? -Infinity)),
   };
 }
 

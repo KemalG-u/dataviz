@@ -426,6 +426,7 @@ function buildCategoryOption(
   const gridLegend = isGrafanaLegend ? undefined : options.legend;
   const grid = getCartesianGrid(gridLegend, { right: labelSpace });
 
+  const categorySpace = horizontal ? getCategoryAxisSpace(categories, theme) : 0;
   // One value axis per distinct field unit; each series is pinned to its unit's axis.
   const axes = buildCartesianYAxes({
     fields,
@@ -439,10 +440,10 @@ function buildCategoryOption(
     ...(horizontal && plotWidth != null
       ? {
           coreTicks: {
-            axisLength: plotWidth - getCategoryAxisSpace(categories, theme) - Number(grid.left) - Number(grid.right),
+            axisLength: plotWidth - categorySpace - Number(grid.left) - Number(grid.right),
             fieldExtents,
-            // An axis name makes ECharts keep each label inside the grid, so no space beside the grid counts.
-            endSpace: fields.some(hasAxisLabel) ? 0 : labelSpace,
+            startSpace: categorySpace,
+            endSpace: labelSpace,
           },
         }
       : {}),
@@ -486,9 +487,9 @@ function buildCategoryOption(
     legend: resolveEChartsLegend(isGrafanaLegend, options.legend, theme),
     grid: {
       ...getCartesianGrid(gridLegend, extraAxisSpacing),
-      // Without bar values, or with a very long last label, horizontal bars have no space for the right half of that
-      // label. ECharts then keeps it in the panel, and the axis gets shorter by `endLabelInset`.
-      ...(hasAxisName || (horizontal && (labelSpace === 0 || (axes.endLabelInset ?? 0) > 0)) ? OUTER_BOUNDS_GRID : {}),
+      // ECharts keeps the labels inside the grid with an axis name, and with an end label of horizontal bars that the
+      // space beside the grid cannot hold (`labelInset`).
+      ...(hasAxisName || (axes.labelInset ?? 0) > 0 ? OUTER_BOUNDS_GRID : {}),
     },
     ...(horizontal
       ? {
@@ -547,11 +548,6 @@ function getCategoryTickLabel(options: PanelOptions, categoryCount: number, plot
       : {}),
     ...(spacing > 0 && bandPx ? { interval: Math.max(0, Math.ceil(Math.abs(spacing) / bandPx) - 1) } : {}),
   };
-}
-
-function hasAxisLabel(field: Field): boolean {
-  const custom: GraphFieldConfig = getFieldConfigFromField(field).custom ?? {};
-  return Boolean(custom.axisLabel);
 }
 
 /**
