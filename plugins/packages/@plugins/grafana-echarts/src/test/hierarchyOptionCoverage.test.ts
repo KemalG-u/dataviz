@@ -12,9 +12,11 @@ jest.mock('@grafana/i18n', () => ({ initPluginTranslations: jest.fn(), t: (key: 
  *
  * The options come from the options pane of the module. `test/hierarchyOptionBaselines.ts` has an entry for each
  * option and chart type. A new option without an entry fails here, and so does an entry that names a baseline that
- * does not exist. The names come from the snapshot files, so an entry can name one case of an `it.each` table.
+ * does not exist or is in a test file that skips a test. The names come from the snapshot files, so an entry can name
+ * one case of an `it.each` table.
  */
-const SNAPSHOTS = path.join(__dirname, '../lib/components/__snapshots__');
+const COMPONENTS = path.join(__dirname, '../lib/components');
+const SNAPSHOTS = path.join(COMPONENTS, '__snapshots__');
 const CHART_TYPES: ChartType[] = ['flamegraph', 'sunburst', 'treemap'];
 
 /** Every option path of the module, each legend and tooltip path included. */
@@ -24,6 +26,9 @@ const registeredOptions = async () => {
   plugin.getPanelOptionsSupplier()(builder, { data: [] } as StandardEditorContext<PanelOptions>);
   return [...new Set(builder.getItems().map(({ path }) => path))];
 };
+
+/** A call that stops a test from running: `.skip`, `.todo`, `xit`, or `.only` and `fit`, which stop the others. */
+const SKIPS = /^\s*(?:x(?:it|test|describe)|f(?:it|describe)|(?:it|test|describe)(?:\.\w+)*\.(?:skip|todo|only))\b/m;
 
 describe('hierarchy option baselines', () => {
   it('finds the options', async () => {
@@ -54,8 +59,15 @@ describe('hierarchy option baselines', () => {
     (_name, file, testName) => {
       const snapshots = readFileSync(path.join(SNAPSHOTS, `${file}.snap`), 'utf8');
       expect(snapshots).toContain(`exports[\`${testName} 1\`]`);
+      // A skipped test keeps its snapshot, but it does not draw the baseline.
+      expect(SKIPS.exec(readFileSync(path.join(COMPONENTS, file), 'utf8'))?.[0].trim()).toBeUndefined();
     }
   );
+
+  it('draws the new baselines in a test file that skips no test', () => {
+    const source = readFileSync(path.join(COMPONENTS, 'hierarchy-option-baselines.canvas.test.tsx'), 'utf8');
+    expect(SKIPS.exec(source)?.[0].trim()).toBeUndefined();
+  });
 
   it.each(entries.flatMap(([name, entry]) => ('none' in entry ? [[name, entry.none] as const] : [])))(
     '%s gives a reason for no baseline',
